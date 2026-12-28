@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horseman Cowl Designer</title>
+<style>
+/* ---- epimono house style: Palatino, navy and orange on warm paper ---- */
+:root{
+  /* yarn colors: LC undyed, DC indigo (the pickers change these) */
+  --mc:#ece2cc; --cc:#28344a;
+  --paper:#faf7f2; --card:#fff; --ink:#232a3d; --navy:#2b3452; --muted:#5f6675; --rule:#e2dbcf; --accent:#c4532a;
+  --ok:#2f7a4f; --warn:#b07a12; --bad:#b23a3a;
+  --serif:"Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif;
+  --display:var(--serif); --body:var(--serif);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#14171e; --card:#1b1f28; --ink:#e9e6de; --navy:#c9d1ea; --muted:#9aa1b0; --rule:#2e3442; --accent:#e08a5f; --ok:#5cbf86; --warn:#e0b04a; --bad:#e06a6a; color-scheme:dark; } }
+:root[data-theme="dark"]{ --paper:#14171e; --card:#1b1f28; --ink:#e9e6de; --navy:#c9d1ea; --muted:#9aa1b0; --rule:#2e3442; --accent:#e08a5f; --ok:#5cbf86; --warn:#e0b04a; --bad:#e06a6a; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16.5px/1.6 var(--serif);padding:0 24px 56px}
+main{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* header */
+main>header{padding:52px 0 10px}
+.kicker{margin:0 0 10px;color:var(--accent);font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+h1{margin:0 0 14px;color:var(--navy);font-weight:normal;font-size:clamp(34px,5vw,52px);line-height:1.1;text-wrap:balance}
+.byline{margin:0 0 14px;color:var(--muted);font-size:15px}
+.sub{margin:0;font-size:19px;line-height:1.55}
+
+/* sections are cards */
+main>section{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:26px 28px 30px;box-shadow:0 1px 2px rgba(35,42,61,.04)}
+h2{margin:0 0 12px;color:var(--navy);font-weight:normal;font-size:27px;line-height:1.2;display:flex;align-items:center;gap:12px;text-wrap:balance}
+h2::before{content:"";flex:0 0 22px;height:2px;background:var(--accent)}
+h3{margin:0;color:var(--navy);font-weight:normal;font-size:20px;line-height:1.3}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:24px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+@media (max-width:600px){ body{padding:0 12px 40px} main>section{padding:20px 16px 24px} }
+.panel{display:grid;gap:12px;align-content:start}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--navy);border-radius:5px;overflow:hidden}
+.seg button{font:15px var(--serif);background:transparent;color:var(--navy);border:0;padding:6px 13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--navy);color:var(--card)}
+.btn{font:15px var(--serif);background:var(--card);color:var(--navy);border:1.5px solid var(--navy);border-radius:5px;padding:6px 14px;cursor:pointer;line-height:1.35}
+.btn:hover{background:var(--navy);color:var(--card)}
+.btn.primary{background:var(--navy);color:var(--card)}
+.btn.primary:hover{background:#1a2036;border-color:#1a2036}
+.btn:disabled,.btn:disabled:hover{opacity:.4;cursor:default;background:var(--card);color:var(--navy)}
+.seg button:hover:not([aria-pressed="true"]){background:rgba(43,52,82,.08)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+input[type=number],input[type=text],select{font:15.5px var(--serif);color:var(--ink);background:var(--card);border:1px solid #cfc7b8;border-radius:5px;padding:6px 8px;width:100%}
+input[type=checkbox]{accent-color:var(--navy)}
+textarea{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:10px;width:100%;min-height:90px}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px 14px;align-items:end}
+
+/* content */
+.scroll{overflow-x:auto}
+canvas{display:block;max-width:100%}
+#ed{cursor:crosshair;touch-action:none;border:1px solid var(--rule);border-radius:4px}
+.note{font-size:15px;color:var(--muted);margin:0;line-height:1.55}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:15.5px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}
+.pill{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:600 12px system-ui,sans-serif;color:#fff;margin-top:3px}
+.pill.ok{background:var(--ok)} .pill.warn{background:var(--warn)} .pill.bad{background:var(--bad)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.facts div{background:var(--paper);padding:12px 14px}
+.facts b{display:block;font:normal 22px/1.2 var(--serif);color:var(--navy);font-variant-numeric:tabular-nums lining-nums}
+.facts span{font-size:13.5px;color:var(--muted)}
+.prose ol{padding-left:22px;margin:0} .prose li{margin:0 0 11px} .prose li::marker{color:var(--accent)}
+.prose li b{color:var(--navy)}
+table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--rule)}
+svg text{font-family:var(--serif);fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted)}
+.sw{display:inline-block;width:13px;height:13px;border:1px solid var(--rule);vertical-align:-2px;margin-right:5px}
+.ln{display:inline-block;width:20px;vertical-align:4px;margin-right:5px}
+#msg{font-size:14px;color:var(--muted)}
+/* footer */
+.site-foot{margin-top:8px;border-top:1px solid var(--rule);padding:22px 0 0;font-size:15px;color:var(--muted)}
+.site-foot p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Double-knitting design tool</p>
+  <h1>Horseman Cowl Designer</h1>
+  <p class="byline">By Shiying Dong · inspired by M.C. Escher’s <em>Horseman</em></p>
+  <p class="sub">Paint a fundamental domain stitch by stitch; the designer repeats it down the page and adds its color-swapped mirror image across the vertical glide line to make the whole pattern. From your motif it builds the Horseman band, double-knit in the round with one graft, and gives you the charts and the instructions.</p>
+</header>
+
+<section class="grid2">
+  <div class="panel">
+    <h2>1 · Fundamental domain</h2>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Paint color">
+        <button id="fdMC" aria-pressed="false"><i class="sw" style="background:var(--mc)"></i>LC</button>
+        <button id="fdCC" aria-pressed="true"><i class="sw" style="background:var(--cc)"></i>DC</button>
+      </div>
+      <label class="f" style="width:84px">LC color<input type="color" id="colMC" value="#ece2cc" style="width:100%;height:32px;padding:0;border:1px solid var(--rule);border-radius:7px;background:none"></label>
+      <label class="f" style="width:84px">DC color<input type="color" id="colCC" value="#28344a" style="width:100%;height:32px;padding:0;border:1px solid var(--rule);border-radius:7px;background:none"></label>
+      <button class="btn" id="colReset" style="align-self:end">Default colors</button>
+      <button class="btn" id="fdFill">Fill with LC</button>
+      <button class="btn" id="fdUndo" title="Undo (Ctrl+Z / ⌘Z)">Undo</button>
+      <button class="btn" id="fdRedo" title="Redo (Ctrl+Shift+Z / ⌘⇧Z, or Ctrl+Y)">Redo</button>
+    </div>
+    <div class="controls">
+      <button class="btn" id="sgBtn">Suggest a shape</button>
+      <label class="f" style="width:170px">Shape<select id="sgMode"><option value="simplest">Shortest contour</option><option value="simple" selected>Simple</option><option value="any">Any</option></select></label>
+      <label style="display:flex;gap:6px;align-items:center;align-self:end;padding-bottom:6px"><input type="checkbox" id="sgShow" checked> Mark where four shapes meet</label>
+      <span class="note" id="sgMsg" aria-live="polite" style="align-self:end;padding-bottom:6px"></span>
+    </div>
+    <div class="controls">
+      <span class="note" style="align-self:end;padding-bottom:8px;max-width:330px">The 1054 shortest-contour designs at P = Q = 4 (contour 32), meeting point at the lower-left corner:</span>
+      <button class="btn" id="s4Prev" aria-label="Previous simplest design" style="align-self:end">◀</button>
+      <label class="f" style="width:90px">Design #<input type="number" id="s4N" min="1" max="1054" value="1"></label>
+      <button class="btn" id="s4Next" aria-label="Next simplest design" style="align-self:end">▶</button>
+      <button class="btn" id="s4Load" style="align-self:end">Load</button>
+    </div>
+    <div class="controls">
+      <!-- The column domain (2P rows × Q pairs) is switched off; the strip holds three of the four-shape points. Add the option back here to restore it. -->
+      <select id="fdShape" hidden aria-hidden="true"><option value="strip">Strip: P rows × 2Q pairs</option></select>
+      <label class="f" style="width:300px;display:none" id="fdAXwrap">Glide axis, measured from the left edge<select id="fdAX"></select></label>
+      <label class="f" style="width:270px;display:none" id="fdGAwrap">Glide axes<select id="fdGA"><option value="0">On the lines between stitches</option><option value="1">Through the middle of stitches</option></select></label>
+      <label class="f" style="width:150px"><span id="fdPlab">P (rows)</span><input type="number" id="fdP" min="2" max="40" step="1" value="14"></label>
+      <label class="f" style="width:150px"><span id="fdQlab">Q (pairs)</span><input type="number" id="fdQ" min="1.5" max="30" step="0.5" value="10"></label>
+      <button class="btn" id="fdSize" style="align-self:end">Apply size</button>
+    </div>
+    <div class="scroll"><canvas id="fd" aria-label="Fundamental domain, Q pairs wide and P rows tall"></canvas></div>
+    <p class="note">Every stitch here is yours. Pick LC or DC and click or drag. The domain is P rows × 2Q pairs. You choose where the glide axis sits, measured from the left edge (a second axis is always Q further on), and the strip below is the mirror image. Moving the axis keeps your drawing where it is, so you can pin a point where four shapes meet to a corner and then slide the axis. An axis at a whole number runs along the line between stitches; at a half it runs through the middle of a stitch, and then the middle of the band is one stitch wider so the graft still lines up. Q can be a half integer (an odd number of pairs per repeat). Changing the size keeps the top rows; columns are added or removed evenly on both sides, and new stitches are LC. Stitches are drawn wider than tall, the way they knit up.</p>
+  </div>
+  <div class="panel">
+    <h2>Pattern</h2>
+    <div class="scroll"><canvas id="fdPat" aria-label="The pattern generated from the domain"></canvas></div>
+    <div class="legend">
+      <span><i class="ln" style="border-top:3px solid var(--accent)"></i>your domain</span>
+      <span><i class="ln" style="border-top:1px solid var(--ink)"></i>its copies</span>
+      <span><i class="ln" style="border-top:2px dashed var(--accent)"></i>glide lines</span>
+    </div>
+    <p class="note">The repeat is 2Q pairs wide and 2P rows tall. Across each vertical glide line, the pattern is mirrored left to right, shifted down P rows, with LC and DC swapped.</p>
+  </div>
+</section>
+
+<section class="grid2">
+  <div class="panel">
+    <h2>2 · The motif</h2>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Outline tool">
+        <button id="olPen" aria-pressed="true">Pen</button>
+        <button id="olErase" aria-pressed="false">Eraser</button>
+        <button id="olFill" aria-pressed="false">Fill</button>
+      </div>
+      <button class="btn primary" id="olApply">Use as motif</button>
+      <button class="btn" id="undo">Undo</button>
+    </div>
+    <div class="scroll"><canvas id="ed" aria-label="Motif outline editor"></canvas></div>
+    <div class="legend">
+      <span><i class="ln" style="border-top:3px solid var(--accent)"></i>the motif</span>
+      <span><i class="ln" style="border-top:1px solid var(--ink)"></i>one repeat</span>
+      <span><i class="ln" style="border-top:1.5px dotted var(--ink)"></i>band edges</span>
+    </div>
+    <p class="note" id="olStats" aria-live="polite"></p>
+    <p class="note">The shaded shape is the motif the band is built on; it starts as the light motif from your pattern. To change it, erase and draw a new contour with the pen, then click inside with Fill, and press <b>Use as motif</b>. Colors never change here. A motif is always exactly half a repeat and can’t overlap its own copies or its mirrored twin, so Use as motif trims overlaps and tops up a short outline with the nearest stitches.</p>
+  </div>
+  <div class="panel">
+    <h2>Checks</h2>
+    <ul class="checks" id="checks"></ul>
+    <canvas id="tile" style="display:none"></canvas>
+    <!-- retired controls kept for the script -->
+    <div hidden>
+      <button id="byBird"></button><button id="byPixel"></button><button id="byOutline"></button>
+      <div id="olBar"></div><button id="olReset"></button><div id="brushBar"></div>
+      <button id="mLight"></button><button id="mDark"></button><button id="mDetail"></button><button id="mChoose"></button>
+      <p id="chooseMsg"></p><p id="olNote"></p><p id="pixNote"></p><p id="birdNote"></p>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>3 · Band</h2>
+  <div class="settings">
+    <label class="f">Band width<select id="inBand"><option value="1">1 glide period</option><option value="3" selected>3 glide periods</option><option value="5">5 glide periods</option></select></label>
+    <label class="f">Motifs per loop<input type="number" id="inLoop" min="1" max="12" value="6"></label>
+    <label class="f">Motifs in the panel<input type="number" id="inPanel" min="1" max="6" value="2"></label>
+    <label class="f">Detail in the middle<select id="inPanelRule"><option value="region" selected>Tile pattern across the whole middle region</option><option value="centre">Whole motifs centered in it</option><option value="touch">Whole motifs reaching into it</option></select></label>
+    <label class="f">Extend the joined middle (pairs each side)<input type="number" id="inExt" min="0" max="40" value="0"></label>
+    <label class="f">Join the cast-on<select id="inTwist"><option value="L" selected>With one full twist, left-handed</option><option value="R">With one full twist, right-handed</option><option value="0">Without a twist</option></select></label>
+    <label class="f">Fold before the graft<select id="inFold"><option value="open" selected>Open: two free loops (Horseman)</option><option value="locked">Locked: one extra full turn</option></select></label>
+    <label class="f">Move band (rows)<input type="number" id="inShift" min="-60" max="60" value="0"></label>
+    <label class="f">Gauge, pairs per inch<input type="number" id="inGx" min="2" max="12" step="0.5" value="5"></label>
+    <label class="f">Gauge, rounds per inch<input type="number" id="inGy" min="2" max="16" step="0.5" value="7"></label>
+  </div>
+  <div class="controls" style="margin-top:2px"><button class="btn" id="swatchBtn">Make a practice swatch</button><span class="note">The smallest Horseman with your motif: one motif per loop, one in the middle, a one-period band. Every step of the real thing, in an evening.</span></div>
+  <div id="swatchBar" role="status" style="display:none;margin:10px 0;padding:10px 14px;border:1px solid var(--accent);border-radius:8px;color:var(--ink)"><b style="color:var(--accent)">Practice swatch.</b> Charts, instructions and downloads below are for the small version. <button class="btn" id="swatchBack" style="margin-left:8px">Back to full size</button></div>
+  <div class="facts" id="facts"></div>
+  <div id="foldFig" style="display:none;margin:14px 0;gap:18px;align-items:center;flex-wrap:wrap">
+    <svg viewBox="-70 -70 1196 1240" width="260" role="img" id="foldSvg" aria-label="The locked fold" style="flex:none">
+      <g id="foldPaths"><path d="M340.0,867.9 L441.1,968.9 L496.7,1024.6 C588.4,1112.9 746.0,1159.9 866.6,1119.2 C1008.8,1071.3 1092.6,880.2 1093.0,730.1 C1093.5,542.8 1040.9,343.7 931.1,191.9 C840.5,66.5 682.7,-38.0 528.0,-38.0 C373.3,-38.0 215.5,66.5 124.9,191.9 C15.1,343.7 -37.6,542.8 -37.0,730.1 C-36.6,880.6 48.9,1071.6 191.5,1119.3 C274.2,1146.9 373.3,1137.5 452.5,1101.2 L412.5,1013.9 C354.6,1040.5 282.4,1048.4 222.0,1028.2 C114.5,992.3 59.3,843.2 59.0,729.9 C58.5,562.3 104.5,383.9 202.6,248.1 C276.2,146.3 402.4,58.0 528.0,58.0 C653.6,58.0 779.8,146.3 853.4,248.1 C951.5,383.9 997.5,562.3 997.0,729.9 C996.7,842.9 943.0,992.1 835.9,1028.3 C746.8,1058.3 631.0,1020.7 563.3,955.4 L508.9,901.1 L340.0,732.1 Z" fill="var(--mc)" stroke="var(--mc)" stroke-width="2"/><path d="M340.0,867.9 L441.1,968.9 L496.7,1024.6 C588.4,1112.9 746.0,1159.9 866.6,1119.2 C1008.8,1071.3 1092.6,880.2 1093.0,730.1 C1093.5,542.8 1040.9,343.7 931.1,191.9 C840.5,66.5 682.7,-38.0 528.0,-38.0 C373.3,-38.0 215.5,66.5 124.9,191.9 C15.1,343.7 -37.6,542.8 -37.0,730.1 C-36.6,880.6 48.9,1071.6 191.5,1119.3 C274.2,1146.9 373.3,1137.5 452.5,1101.2" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M340.0,732.1 L508.9,901.1 L563.3,955.4 C631.0,1020.7 746.8,1058.3 835.9,1028.3 C943.0,992.1 996.7,842.9 997.0,729.9 C997.5,562.3 951.5,383.9 853.4,248.1 C779.8,146.3 653.6,58.0 528.0,58.0 C402.4,58.0 276.2,146.3 202.6,248.1 C104.5,383.9 58.5,562.3 59.0,729.9 C59.3,843.2 114.5,992.3 222.0,1028.2 C282.4,1048.4 354.6,1040.5 412.5,1013.9" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M653.3,934.6 L720.0,867.9 L720.0,732.1 L585.4,866.7 Z" fill="var(--mc)" stroke="var(--mc)" stroke-width="2"/><path d="M653.3,934.6 L720.0,867.9" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M585.4,866.7 L720.0,732.1" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M720.0,867.9 L551.1,698.9 L446.1,593.9 L395.5,543.4 C336.7,482.8 299.1,376.9 330.4,298.4 C359.7,225.3 451.3,172.0 530.0,172.0 C608.7,172.0 700.3,225.3 729.6,298.4 C760.9,376.9 723.3,482.8 664.5,543.4 L651.4,556.4 L583.6,488.6 L595.5,476.6 C630.2,440.8 658.9,380.3 640.4,334.1 C624.5,294.2 572.9,268.0 530.0,268.0 C487.1,268.0 435.5,294.2 419.6,334.1 C401.1,380.3 429.8,440.8 464.5,476.6 L513.9,526.1 L618.9,631.1 L720.0,732.1 Z" fill="var(--cc)" stroke="var(--cc)" stroke-width="2"/><path d="M720.0,867.9 L551.1,698.9 L446.1,593.9 L395.5,543.4 C336.7,482.8 299.1,376.9 330.4,298.4 C359.7,225.3 451.3,172.0 530.0,172.0 C608.7,172.0 700.3,225.3 729.6,298.4 C760.9,376.9 723.3,482.8 664.5,543.4 L651.4,556.4" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M720.0,732.1 L618.9,631.1 L513.9,526.1 L464.5,476.6 C429.8,440.8 401.1,380.3 419.6,334.1 C435.5,294.2 487.1,268.0 530.0,268.0 C572.9,268.0 624.5,294.2 640.4,334.1 C658.9,380.3 630.2,440.8 595.5,476.6 L583.6,488.6" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M474.6,733.3 L340.0,867.9 L340.0,732.1 L406.7,665.4 Z" fill="var(--cc)" stroke="var(--cc)" stroke-width="2"/><path d="M474.6,733.3 L340.0,867.9" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M406.7,665.4 L340.0,732.1" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M452.5,1101.2 C493.3,1082.5 531.0,1055.7 563.3,1024.6 L618.9,968.9 L653.3,934.6 L585.4,866.7 L551.1,901.1 L496.7,955.4 C472.1,979.1 443.6,999.7 412.5,1013.9 Z" fill="var(--mc)" stroke="var(--mc)" stroke-width="2"/><path d="M452.5,1101.2 C493.3,1082.5 531.0,1055.7 563.3,1024.6 L618.9,968.9 L653.3,934.6" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M412.5,1013.9 C443.6,999.7 472.1,979.1 496.7,955.4 L551.1,901.1 L585.4,866.7" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M651.4,556.4 L613.9,593.9 L508.9,698.9 L474.6,733.3 L406.7,665.4 L441.1,631.1 L546.1,526.1 L583.6,488.6 Z" fill="var(--cc)" stroke="var(--cc)" stroke-width="2"/><path d="M651.4,556.4 L613.9,593.9 L508.9,698.9 L474.6,733.3" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M583.6,488.6 L546.1,526.1 L441.1,631.1 L406.7,665.4" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M664.8,923.1 L720.0,867.9 L720.0,732.1 L596.9,855.2 Z" fill="var(--mc)" stroke="var(--mc)" stroke-width="2"/><path d="M664.8,923.1 L720.0,867.9" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M596.9,855.2 L720.0,732.1" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M340.0,867.9 L340.0,732.1" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round"/><path d="M720.0,867.9 L720.0,732.1" fill="none" stroke="#e8823f" stroke-width="13" stroke-linecap="round"/></g>
+      <g fill="var(--ink)" font-size="60" font-weight="700" text-anchor="middle"><text x="528" y="106">A</text><text x="528" y="166">B</text></g>
+    </svg>
+    <p class="note" style="flex:1;min-width:260px"><b style="color:var(--ink)">The locked fold.</b> The whole band, laid flat and seen from above, after knitting and before any bind-off. Light is the outside face and dark the inside face; at the two diagonal folds in the middle, between the two crossings, the band turns a corner and turns over. A and B are the two edges that get grafted, facing each other across the gap at the top: A is the inner edge of the outer loop (the marked stretch of the cast-on edge) and B is the outer edge of the lobe (the live end of the last round). Before A and B are brought together, the lobe carrying B is turned through one full turn, so the two strands below it cross twice, each time with the strand rising to the <span id="foldSide">right</span> on top. The graft, the charts and every pair number are the same as for the open fold; the extra turn locks the two loops around each other. The 3D model below still shows the open fold.</p>
+  </div>
+  <h3>The finished shape</h3>
+  <div class="controls">
+    <button class="btn" id="v3Tilt" aria-pressed="true">Tilted view</button>
+    <button class="btn" id="v3Top" aria-pressed="false">Top view</button>
+    <button class="btn" id="v3Side" aria-pressed="false">Side view</button>
+  </div>
+  <div id="stage3" style="position:relative;width:100%;aspect-ratio:16/8;min-height:280px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab" aria-label="3D model of your band. Drag to turn it.">
+    <div id="nogl3" style="display:none;padding:24px;color:var(--muted)">This browser can’t draw the 3D model; the band diagram and the joined middle below show the same thing flat.</div>
+    <span style="position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--muted);pointer-events:none">Drag to turn · scroll or pinch to zoom</span>
+  </div>
+  <p class="note">Your band, folded into the Horseman shape: the outside face carries the light motifs, the inside face the dark ones. Each loop is a U-turn with a half turn, matching the “Join the cast-on” setting; the dashed line is the graft.</p>
+  <h3>The band, opened out</h3>
+  <div class="scroll"><canvas id="band" aria-label="The band opened out"></canvas></div>
+  <h3>The middle, assembled</h3>
+  <div class="controls" style="margin-bottom:8px">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="meOn"> Edit stitches in the middle</label>
+    <div class="seg" role="group" aria-label="Edit color"><button id="meMC" aria-pressed="true"><i class="sw" style="background:var(--mc)"></i>LC</button><button id="meCC" aria-pressed="false"><i class="sw" style="background:var(--cc)"></i>DC</button><button id="meErase" aria-pressed="false">Restore</button></div>
+    <button class="btn" id="meClear">Clear all edits</button>
+    <span class="note" id="meMsg" aria-live="polite"></span>
+  </div>
+  <div class="scroll"><canvas id="asm" aria-label="The two passes joined at the graft"></canvas></div>
+  <p class="note">Top: the upper pass, outside face up. Bottom: the lower pass, turned over. The dashed line is the graft; outside the panel the two passes curve away into the loops, shown faded. Tick “Edit stitches in the middle” to paint single stitches here, for example an eye on the middle motifs only. Each edited stitch is marked with a dot; charts, instructions, the 3D view and every download follow your edits. Restore puts a stitch back to the tiled pattern.</p>
+  <h3>Paper model</h3>
+  <div class="controls">
+    <label class="f" style="width:150px">Stitch width (mm)<input type="number" id="pmW" min="1" max="8" step="0.5" value="2.5"></label>
+    <label class="f" style="width:150px">Paper (PDF)<select id="pmPaper"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
+    <label class="f" style="width:190px">Page orientation<select id="pmOrient"><option value="best">Whichever fits larger</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+    <button class="btn" id="pmFit" style="align-self:end">Fit on one page</button>
+    <button class="btn" id="pmPDF" style="align-self:end">Download PDF</button>
+    <button class="btn" id="pmSVG" style="align-self:end">Download SVG</button>
+    <button class="btn" id="pmTEX" style="align-self:end">Download LaTeX (.zip)</button>
+    <span id="pmMsg" class="note" aria-live="polite" style="align-self:end"></span>
+  </div>
+  <p class="note">The band prints with its mirror image beneath it: flipped across the fold line, with LC and DC swapped. Cut along the solid outline, fold on the dashed line with the printed sides out, and glue the blank sides together: the back then shows the band’s inside face, as in the knitting. The PDF cuts the band into numbered strips and fills each page with as many as fit before starting the next; glue each strip onto the tab of the one before, and the last tab under the start of strip 1 to close the ring, with the same full twist as the knitting (see the Band settings). The two edges to join are drawn as orange lines, one on the fold and one on the open side, each labeled a, A, b just inside the strip so the labels are still there after cutting; on the open side the line and its labels are printed on both faces.<span id="pmLock"></span> Then bring the edge marked A on the fold against the edge marked A on the open side, turning that stretch over, match a to a and b to b, and tape them together.</p>
+</section>
+
+<section class="prose">
+  <h2>4 · Instructions</h2>
+  <div class="controls" style="margin-bottom:10px"><button class="btn primary" id="patPDF">Download pattern PDF</button><button class="btn" id="patDOCX">Download pattern (Word)</button><button class="btn" id="patTEX">Download LaTeX (.zip)</button><span class="note" id="patMsg" aria-live="polite"></span></div>
+  <ol id="steps"></ol>
+</section>
+
+<section class="panel">
+  <h2>5 · Charts</h2>
+  <div class="controls">
+    <label class="f" style="width:230px">Chart layout<select id="inLayout"><option value="blocks" selected>Fixed charts, one repeat wide</option><option value="sections">One chart per section</option></select></label>
+    <label class="f" style="width:330px">Chart style<select id="inStyle"><option value="trad" selected>Traditional: each square is the knit color</option><option value="kp">First stitch of each pair, alternating k–p, p–k, … from pair 1</option></select></label>
+    <button class="btn primary" id="patPDF2" style="align-self:end">Download pattern PDF</button>
+    <button class="btn" id="patDOCX2" style="align-self:end">Download pattern (Word)</button>
+    <button class="btn" id="patTEX2" style="align-self:end">Download LaTeX (.zip)</button>
+    <button class="btn" id="copyCharts" style="align-self:end">Copy charts as text</button><span id="msg" aria-live="polite" style="align-self:end"></span>
+  </div>
+  <p class="note" id="seq"></p>
+  <p class="note" id="styleNote"></p>
+  <div class="grid3" id="charts"></div>
+  <h3 style="margin-top:22px">The same charts with the colors swapped</h3>
+  <p class="note">Every square flipped: light where the charts above are dark, and dark where they are light. Pair numbers and rounds are the same.</p>
+  <div class="grid3" id="chartsInv"></div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--mc)"></i>LC, light</span>
+    <span><i class="sw" style="background:var(--cc)"></i>DC, dark</span>
+  </div>
+  <p class="note">Outside-face view, round 1 at the bottom, every round read right to left. Pair k uses column ((k − 1) mod width) + 1 of its chart.</p>
+</section>
+
+<section class="panel" id="knitMode">
+  <h2>6 · Knitting mode</h2>
+  <p class="note">Keep your place while you knit rounds 1–<span id="kmMax"></span>. Each round is written out in pair order, as runs of the color that goes on the outside face; work the inside stitch of each pair in the other color. Your progress is kept in this browser, separately for each design.</p>
+  <div class="controls" style="margin-top:10px">
+    <button class="btn" id="kmPrev" aria-label="Previous round">◀ Previous</button>
+    <label class="f" style="width:120px">Round<input type="number" id="kmRound" min="1" value="1"></label>
+    <button class="btn" id="kmNext" aria-label="Next round">Next ▶</button>
+    <button class="btn primary" id="kmDone">Mark done, go to next</button>
+    <span class="note" id="kmProg" aria-live="polite"></span>
+  </div>
+  <div class="scroll" style="margin-top:10px"><canvas id="kmStrip" aria-label="This round and its neighbors"></canvas></div>
+  <div id="kmText" style="margin-top:10px;font-variant-numeric:tabular-nums;line-height:1.9"></div>
+  <div class="controls" style="margin-top:10px"><button class="btn" id="kmReset">Clear progress</button></div>
+</section>
+
+<section class="panel">
+  <h2>Save and load</h2>
+  <p class="note">The design is kept in this browser. To keep it elsewhere or share it, copy the code; paste a code back in to load it.</p>
+  <textarea id="code" aria-label="Design code"></textarea>
+  <div class="controls"><button class="btn" id="copyCode">Copy code</button><button class="btn" id="loadCode">Load code</button><span id="msg2" aria-live="polite"></span></div>
+  <h3>Your designs</h3>
+  <p class="note">Save the design together with its band settings and colors under a name, and switch between designs.</p>
+  <div class="controls"><label class="f" style="width:240px">Name<input type="text" id="libName" maxlength="60" placeholder="Ducks, 3 periods"></label><button class="btn" id="libSave" style="align-self:end">Save to my designs</button><span id="libMsg" class="note" aria-live="polite" style="align-self:end"></span></div>
+  <div id="libList" style="margin-top:8px"></div>
+</section>
+<footer class="site-foot">
+  <p>© 2026 Shiying Dong · Licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: you may share and adapt it with credit, but not for commercial use. The 3D view uses <a href="https://threejs.org/">three.js</a> (MIT license).</p>
+  <p>Inspired by M.C. Escher's <em>Horseman</em> (1946), © The M.C. Escher Company B.V. The print is not part of this page; see it in the <a href="https://mcescher.com/gallery/back-in-holland/">official Escher gallery</a>.</p>
+</footer>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const md = (a,b) => ((a % b) + b) % b;
+
+/* ---------- design state ---------- */
+let W, H, h, S, Dt;            // S: Map torusIndex -> [row, col] in the plane; Dt: detail per torus cell
+let mode = "light", undoStack = [], redoStack = [];
+let GA=0, DOX=0;   // DOX: in the strip shape the painter shows columns DOX … DOX+W−1, so the glide axes can sit anywhere in it
+const VX=()=>fdShape==="strip"?DOX:0;   // 0: glide axes on the lines between stitches; 1: through the middle of stitches
+let MEDIT=new Map();   // stitch edits in the joined middle: key "d,X" (d = rows from the graft, negative = upper pass) → color as shown there
+function load(d){
+  chosenT = (typeof d.bird==="number") ? d.bird : -1; GA=d.GA===1?1:0; DOX=md(d.DX|0,d.W); if($("fdGA")){ $("fdGA").value=String(GA); axisUI(); } MEDIT=new Map(Array.isArray(d.M)?d.M:[]);
+  W=d.W; H=d.H; h=H/2; S=new Map(d.S.map(([t,r,c])=>[t,[r,c]])); Dt=Uint8Array.from(d.D);
+}
+function snapshot(){ const o={W,H,S:[...S].map(([t,[r,c]])=>[t,r,c]),D:[...Dt],bird:chosenT}; if(MEDIT.size) o.M=[...MEDIT]; if(GA) o.GA=1; if(DOX) o.DX=DOX; return o; }
+function applySettings(d){ if(d.band)$("inBand").value=String(d.band); if(d.shift!==undefined)$("inShift").value=d.shift; }
+function blank(w,hh){
+  const s=[]; for(let r=0;r<hh/2;r++)for(let c=0;c<w;c++)s.push([r*w+c,r,c]);
+  return {W:w,H:hh,S:s,D:new Array(w*hh).fill(0),GA,DX:DOX};
+}
+const tor = (p,x) => md(p,H)*W + md(x,W);
+const partner = t => { const r=Math.floor(t/W), c=t%W; return tor(r+h, W-1+GA-c); };
+const colT = t => (S.has(t)?1:0) ^ Dt[t];
+const full = (p,x) => colT(tor(p,x));
+let pieceOf=null, PIECES=[];
+function computePieces(){
+  pieceOf=new Int32Array(W*H).fill(-1); PIECES=[];
+  const pos=new Map(); for(const [t,[R,X]] of S) pos.set(R+","+X,t);
+  for(const [t0,[R0,X0]] of S){ if(pieceOf[t0]>=0)continue;
+    const id=PIECES.length; let r0=1e9,r1=-1e9,c0=1e9,c1=-1e9,rs=0,cs=0,n=0; const st=[[R0,X0]]; pieceOf[t0]=id;
+    while(st.length){ const [R,X]=st.pop(); n++; rs+=R; cs+=X; r0=Math.min(r0,R); r1=Math.max(r1,R); c0=Math.min(c0,X); c1=Math.max(c1,X);
+      for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ const u=pos.get((R+dr)+","+(X+dc)); if(u!==undefined&&pieceOf[u]<0){pieceOf[u]=id; st.push([R+dr,X+dc]);} } }
+    PIECES.push({r0,r1,c0,c1,rc:rs/n,cc:cs/n,area:n});
+  }
+}
+let chosenT=-1;
+function mainPiece(){
+  if(chosenT>=0 && chosenT<W*H && S.has(chosenT)) return pieceOf[chosenT];
+  let best=0; PIECES.forEach((b,i)=>{ const a=PIECES[best]; if((b.r1-b.r0)<(a.r1-a.r0)||((b.r1-b.r0)===(a.r1-a.r0)&&b.area>a.area)) best=i; });
+  return best;
+}
+function inst(p,x){                       // [isLight, m, n, piece]
+  const t=tor(p,x);
+  if(S.has(t)){ const [R,X]=S.get(t); return [1,(p-R)/H,(x-X)/W,pieceOf[t]]; }
+  const qp=p-h, qx=W-1+GA-x, tq=tor(qp,qx), [R,X]=S.get(tq); return [0,(qp-R)/H,(qx-X)/W,pieceOf[tq]];
+}
+function extents(){
+  let r0=1e9,r1=-1e9,c0=1e9,c1=-1e9,rs=0;
+  for(const [R,X] of S.values()){r0=Math.min(r0,R);r1=Math.max(r1,R);c0=Math.min(c0,X);c1=Math.max(c1,X);rs+=R;}
+  return {r0,r1,c0,c1,rc:rs/S.size};
+}
+function paint(p,x){
+  if(mode==="light"){ const t=tor(p,x); S.set(t,[p,x]); S.delete(partner(t)); }
+  else if(mode==="dark"){ const qp=p-h, qx=W-1+GA-x, tq=tor(qp,qx); S.set(tq,[qp,qx]); S.delete(tor(p,x)); }
+}
+function setDetail(p,x,v){ const t=tor(p,x); Dt[t]=v; Dt[partner(t)]=v; }
+
+
+/* ---------- pixel mode: colors in a fundamental domain, motifs found from colors ---------- */
+let editBy="bird", liveC=null, chainWarn=false;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function colorArray(){ const a=new Uint8Array(W*H); for(let t=0;t<W*H;t++)a[t]=colT(t); return a; }
+function deriveFromColors(Cc, prevS){
+  const N=W*H, comp=new Int32Array(N).fill(-1), lr=new Int32Array(N), lx=new Int32Array(N), comps=[];
+  for(let s0=0;s0<N;s0++){ if(comp[s0]>=0)continue;
+    const id=comps.length, col=Cc[s0], cells=[]; let bounded=true;
+    comp[s0]=id; lr[s0]=Math.floor(s0/W); lx[s0]=s0%W; const st=[s0];
+    while(st.length){ const t=st.pop(); cells.push(t); const p=lr[t], x=lx[t];
+      for(const [dp,dx] of DIRS){ const np=p+dp, nx=x+dx, u=tor(np,nx); if(Cc[u]!==col)continue;
+        if(comp[u]<0){comp[u]=id; lr[u]=np; lx[u]=nx; st.push(u);} else if(lr[u]!==np||lx[u]!==nx) bounded=false; } }
+    comps.push({id,col,cells,bounded,parent:-1});
+  }
+  // an enclosed patch (no wrap-around, one surrounding patch) belongs to the motif around it
+  for(const A of comps){ if(!A.bounded)continue; let par=-2;
+    for(const t of A.cells){ const p=Math.floor(t/W), x=t%W;
+      for(const [dp,dx] of DIRS){ const c=comp[tor(p+dp,x+dx)]; if(c===A.id)continue; if(par===-2)par=c; else if(par!==c){par=-3;break;} }
+      if(par===-3)break; }
+    if(par>=0) A.parent=par; }
+  const rootOf=c=>{ let g=0; while(comps[c].parent>=0&&g++<64)c=comps[c].parent; return c; };
+  let own=new Uint8Array(N); for(let t=0;t<N;t++) own[t]=comps[rootOf(comp[t])].col;
+  let ok=true; for(let t=0;t<N;t++) if(own[partner(t)]===own[t]){ok=false;break;}
+  if(!ok) own=Uint8Array.from(Cc);
+  // place each light-owned stitch: keep its old position, grow new ones next to placed neighbors
+  const NS=new Map(), q=[];
+  for(let t=0;t<N;t++) if(own[t] && prevS && prevS.has(t)){ NS.set(t,prevS.get(t)); q.push(prevS.get(t)); }
+  const grow=()=>{ for(let k=0;k<q.length;k++){ const [p,x]=q[k];
+    for(const [dp,dx] of DIRS){ const np=p+dp, nx=x+dx, u=tor(np,nx); if(own[u]&&!NS.has(u)){ NS.set(u,[np,nx]); q.push([np,nx]); } } } };
+  grow();
+  for(let t=0;t<N;t++) if(own[t]&&!NS.has(t)){ NS.set(t,[lr[t],lx[t]]); q.length=0; q.push([lr[t],lx[t]]); grow(); }
+  const ND=new Uint8Array(N); for(let t=0;t<N;t++) ND[t]=Cc[t]^own[t];
+  const chains=comps.some(c=>c.parent<0 && !c.bounded);
+  return {S:NS, D:ND, chains};
+}
+function setEditBy(m){
+  editBy=m; $("byBird").setAttribute("aria-pressed",m==="bird"); $("byPixel").setAttribute("aria-pressed",m==="pixel"); $("byOutline").setAttribute("aria-pressed",m==="outline");
+  const ol=m==="outline"; for(const id of ["olBar","olApply","olReset","olNote","olStats"]) $(id).hidden=!ol; $("brushBar").hidden=ol;
+  if(ol){ RG=new Set([...S.values()].map(([p,x])=>p+","+x)); olStats(); } else { RG=null; $("olStats").textContent=""; }
+  $("mDetail").hidden = m==="pixel"; $("pixNote").hidden = m!=="pixel"; $("birdNote").hidden = m!=="bird";
+  $("mLight").textContent = m==="pixel" ? "Light" : "Light motif"; $("mDark").textContent = m==="pixel" ? "Dark" : "Dark motif";
+  if(m==="pixel" && mode==="detail"){ mode="light"; for(const k of ["mLight","mDark","mDetail","mChoose"])$(k).setAttribute("aria-pressed",k==="mLight"); }
+  drawEditor();
+}
+$("byBird").onclick=()=>setEditBy("bird"); $("byPixel").onclick=()=>setEditBy("pixel"); $("byOutline").onclick=()=>setEditBy("outline");
+
+/* ---------- editor ---------- */
+const CW=13, CH=9.3;
+let view;
+function drawEditor(){
+  const cv=$("ed"), g=cv.getContext("2d");
+  const r0=-Math.ceil(H*0.55), r1=Math.ceil(H*1.55), c0=-Math.ceil(W*0.6), c1=Math.ceil(W*1.6);
+  view={r0,r1,c0,c1};
+  cv.width=Math.round((c1-c0)*CW); cv.height=Math.round((r1-r0)*CH);
+  const mc=css("--mc"), cc=css("--cc"), acc=css("--accent"), ink=css("--ink");
+  const colAt=(p,x)=> liveC ? liveC[tor(p,x)] : full(p,x);
+  for(let p=r0;p<r1;p++)for(let x=c0;x<c1;x++){ g.fillStyle=colAt(p,x)?mc:cc; g.fillRect((x-c0)*CW,(p-r0)*CH,CW+0.5,CH+0.5); }
+  g.strokeStyle="rgba(127,127,127,0.18)"; g.lineWidth=1; g.beginPath();
+  for(let x=c0;x<=c1;x++){g.moveTo((x-c0)*CW+0.5,0); g.lineTo((x-c0)*CW+0.5,cv.height);}
+  for(let p=r0;p<=r1;p++){g.moveTo(0,(p-r0)*CH+0.5); g.lineTo(cv.width,(p-r0)*CH+0.5);} g.stroke();
+  g.strokeStyle=ink; g.globalAlpha=0.7; g.lineWidth=1; g.strokeRect((0-c0)*CW,(0-r0)*CH,W*CW,H*CH); g.globalAlpha=1;
+  // outlines of the light motif and its dark partner
+  const inL=new Set(), inD=new Set(), inO=new Set(); const key=(p,x)=>p+","+x;
+  computePieces(); const mp=mainPiece();
+  for(const [t,[R,X]] of S){ if(pieceOf[t]===mp){ inL.add(key(R,X)); inD.add(key(R+h,W-1+GA-X)); } else inO.add(key(R,X)); }
+  const outline=(set,dash,wid)=>{
+    g.setLineDash(dash); g.strokeStyle=acc; g.lineWidth=wid; g.beginPath();
+    for(const k of set){ const [p,x]=k.split(",").map(Number); const X=(x-c0)*CW, Y=(p-r0)*CH;
+      if(!set.has(key(p-1,x))){g.moveTo(X,Y);g.lineTo(X+CW,Y);} if(!set.has(key(p+1,x))){g.moveTo(X,Y+CH);g.lineTo(X+CW,Y+CH);}
+      if(!set.has(key(p,x-1))){g.moveTo(X,Y);g.lineTo(X,Y+CH);} if(!set.has(key(p,x+1))){g.moveTo(X+CW,Y);g.lineTo(X+CW,Y+CH);} }
+    g.stroke(); g.setLineDash([]);
+  };
+  if(RG){
+    g.fillStyle=acc; g.globalAlpha=0.32; for(const k of RG){ const [p,x]=k.split(",").map(Number); if(p>=r0&&p<r1&&x>=c0&&x<c1) g.fillRect((x-c0)*CW,(p-r0)*CH,CW,CH); } g.globalAlpha=1;
+    const clash=olClashes(); g.strokeStyle=css("--bad"); g.lineWidth=2.5;
+    for(const k of clash){ const [p,x]=k.split(",").map(Number); if(p>=r0&&p<r1&&x>=c0&&x<c1) g.strokeRect((x-c0)*CW+1.5,(p-r0)*CH+1.5,CW-3,CH-3); }
+    outline(RG,[],3.5);
+  } else if(!liveC){ if(inO.size){ const a=g.globalAlpha; g.globalAlpha=0.55; outline(inO,[],1.5); g.globalAlpha=a; } outline(inD,[4,3],2); outline(inL,[],3.5); }
+  if(B && B.artList.length && !liveC){
+    const bad=new Set(); for(const [a,b] of B.artList) for(const i of [a,b]) bad.add(tor(Math.floor(i/B.P)+B.K, i%B.P));
+    g.strokeStyle=css("--bad"); g.lineWidth=3;
+    for(let p=r0;p<r1;p++)for(let x=c0;x<c1;x++) if(bad.has(tor(p,x))) g.strokeRect((x-c0)*CW+1.5,(p-r0)*CH+1.5,CW-3,CH-3); }
+  if(B){ g.setLineDash([2,3]); g.strokeStyle=ink; g.lineWidth=1.5; g.beginPath();
+    for(const rr of [B.K,B.K+B.BR]) if(rr>=r0&&rr<=r1){ g.moveTo(0,(rr-r0)*CH); g.lineTo(cv.width,(rr-r0)*CH); }
+    g.stroke(); g.setLineDash([]); }
+  if(editBy==="pixel"){ g.fillStyle=css("--paper"); g.globalAlpha=0.28;
+    g.fillRect(0,0,cv.width,(0-r0)*CH); g.fillRect(0,(h-r0)*CH,cv.width,cv.height-(h-r0)*CH);
+    g.fillRect(0,(0-r0)*CH,(0-c0)*CW,h*CH); g.fillRect((W-c0)*CW,(0-r0)*CH,cv.width-(W-c0)*CW,h*CH); g.globalAlpha=1;
+    g.setLineDash([7,4]); g.strokeStyle=acc; g.lineWidth=3; g.strokeRect((0-c0)*CW,(0-r0)*CH,W*CW,h*CH); g.setLineDash([]); }
+}
+function drawTile(){
+  const cv=$("tile"), g=cv.getContext("2d"); const reps=[3,2], sw=Math.max(3,Math.min(9,Math.floor(480/(W*reps[0])))), sh=sw*0.714;
+  cv.width=Math.round(W*reps[0]*sw); cv.height=Math.round(H*reps[1]*sh);
+  const mc=css("--mc"), cc=css("--cc");
+  for(let p=0;p<H*reps[1];p++)for(let x=0;x<W*reps[0];x++){g.fillStyle=(liveC?liveC[tor(p,x)]:full(p,x))?mc:cc; g.fillRect(x*sw,p*sh,sw+0.5,sh+0.5);}
+}
+
+/* ---------- outline mode: draw which stitches form the motif, colors untouched ---------- */
+let RG=null, olTool="pen", olStroke=null, olHist=[], olDirty=false, justApplied=false;
+function olClashes(){            // stitches whose copy or mirrored twin is also inside the outline
+  const seen=new Map(), bad=new Set();
+  for(const k of RG){ const [p,x]=k.split(",").map(Number), t=tor(p,x), u=partner(t);
+    for(const key of [t,u]){ if(seen.has(key)){ bad.add(k); bad.add(seen.get(key)); } }
+    seen.set(t,k); }
+  return bad;
+}
+function olStats(){
+  const need=W*H/2, clash=olClashes().size;
+  $("olStats").textContent=`Outlined: ${RG.size} stitches. A motif needs exactly ${need}.`+(clash?` ${clash} outlined stitches clash with a copy or the mirrored twin (boxed in red).`:"")+(RG.size!==need&&!clash?` ${RG.size<need?"Short by "+(need-RG.size):"Over by "+(RG.size-need)}.`:"")+(RG.size===need&&!clash?" Exactly right.":"");
+}
+function olDab(p,x){ const k=p+","+x; if(olTool==="pen")RG.add(k); else RG.delete(k); }
+function olFillAt(p,x){
+  const v=view, start=p+","+x; if(RG.has(start)) return;
+  const seen=new Set([start]), st=[[p,x]];
+  while(st.length){ const [a,b]=st.pop();
+    for(const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]){ const na=a+da, nb=b+db, k=na+","+nb;
+      if(na<v.r0||na>=v.r1||nb<v.c0||nb>=v.c1){ $("olStats").textContent="That area isn’t closed: draw the whole contour first, then fill inside it."; return; }
+      if(!RG.has(k)&&!seen.has(k)){ seen.add(k); st.push([na,nb]); } } }
+  for(const k of seen) RG.add(k);
+}
+function olApply(){
+  if(!RG||RG.size===0){ $("olStats").textContent="Draw an outline first."; return; }
+  const col=colorArray(); let cells=[...RG].map(k=>k.split(",").map(Number));
+  // an outline drawn around a DC motif stands for its LC twin
+  const dark=cells.filter(([p,x])=>!col[tor(p,x)]).length > cells.length/2;
+  if(dark) cells=cells.map(([p,x])=>[p-h, W-1+GA-x]);
+  let cr=0,cc=0; for(const [p,x] of cells){cr+=p;cc+=x;} cr/=cells.length; cc/=cells.length;
+  const R0=Math.min(...cells.map(c=>c[0]))-H, R1=Math.max(...cells.map(c=>c[0]))+H+1, C0=Math.min(...cells.map(c=>c[1]))-W, C1=Math.max(...cells.map(c=>c[1]))+W+1;
+  const NR=R1-R0, NC=C1-C0, dist=new Int32Array(NR*NC).fill(1e9), q=[];
+  for(const [p,x] of cells){ const i=(p-R0)*NC+(x-C0); if(dist[i]){dist[i]=0;q.push(i);} }
+  for(let k=0;k<q.length;k++){ const i=q[k], r=Math.floor(i/NC), c=i%NC;
+    for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ const rr=r+dr, c2=c+dc; if(rr<0||rr>=NR||c2<0||c2>=NC)continue; const j=rr*NC+c2; if(dist[j]>dist[i]+1){dist[j]=dist[i]+1;q.push(j);} } }
+  const cd=(p,x)=>(p-cr)**2+((x-cc)*1.4)**2;
+  const byT=new Map(); for(const [p,x] of cells){ const t=tor(p,x); if(!byT.has(t))byT.set(t,[]); byT.get(t).push([p,x]); }
+  const copies=t=>{ const r=Math.floor(t/W), c=t%W, out=[]; for(let p=r+Math.ceil((R0-r)/H)*H;p<R1;p+=H)for(let x=c+Math.ceil((C0-c)/W)*W;x<C1;x+=W)out.push([p,x]); return out; };
+  const best=(list,sc)=>list.reduce((a,b)=>sc(b)<sc(a)?b:a);
+  const NS=new Map(), done=new Set(); let added=0, trimmed=0;
+  for(let t=0;t<W*H;t++){ if(done.has(t))continue; const u=partner(t); done.add(t); done.add(u);
+    const nt=byT.get(t)||[], nu=byT.get(u)||[];
+    if(nt.length||nu.length){
+      const cT=nt.length?(nt.length-1)+nu.length:1e9, cU=nu.length?(nu.length-1)+nt.length:1e9;
+      const useT=cT<cU||(cT===cU&&Math.min(...nt.map(([p,x])=>cd(p,x)))<=Math.min(...nu.map(([p,x])=>cd(p,x))));
+      NS.set(useT?t:u, best(useT?nt:nu,([p,x])=>cd(p,x))); trimmed+=Math.min(cT,cU);
+    } else {
+      const cand=[...copies(t).map(c=>[t,c]),...copies(u).map(c=>[u,c])];
+      const [tt,pos]=best(cand,([,[p,x]])=>dist[(p-R0)*NC+(x-C0)]*1e6+cd(p,x)); NS.set(tt,pos); added++;
+    }
+  }
+  pushUndo();
+  S=NS; for(let t=0;t<W*H;t++) Dt[t]=col[t]^(S.has(t)?1:0);
+  const inside=cells.map(([p,x])=>tor(p,x)).find(t=>S.has(t)); chosenT = inside===undefined ? -1 : inside;
+  olDirty=false; olHist=[]; justApplied=true;
+  drawEditor(); drawTile(); commit();
+  $("olStats").textContent=`Done. ${dark?"You outlined a DC motif, so its LC twin is now the motif. ":""}${trimmed?trimmed+(trimmed===1?" clashing stitch was":" clashing stitches were")+" trimmed. ":""}${added?added+(added===1?" stitch was":" stitches were")+" added next to your outline to make it exactly half a repeat. ":""}The band is now centered on this motif.`;
+}
+$("olApply").onclick=olApply;
+$("olReset").onclick=()=>{ RG=new Set([...S.values()].map(([p,x])=>p+","+x)); olStats(); drawEditor(); };
+for(const [id,t] of [["olPen","pen"],["olErase","erase"],["olFill","fill"]]) $(id).onclick=()=>{ olTool=t; for(const [i2,t2] of [["olPen","pen"],["olErase","erase"],["olFill","fill"]]) $(i2).setAttribute("aria-pressed",t===t2); };
+
+let stroke=null;
+function cellAt(e){
+  const cv=$("ed"), b=cv.getBoundingClientRect(); const sx=cv.width/b.width, sy=cv.height/b.height;
+  const x=Math.floor((e.clientX-b.left)*sx/CW)+view.c0, p=Math.floor((e.clientY-b.top)*sy/CH)+view.r0;
+  return [p,x];
+}
+$("ed").addEventListener("pointerdown",e=>{
+  if(editBy==="outline"){ const [p,x]=cellAt(e);
+    olHist.push(new Set(RG)); if(olHist.length>60)olHist.shift(); olDirty=true;
+    if(olTool==="fill"){ olFillAt(p,x); olStats(); drawEditor(); return; }
+    $("ed").setPointerCapture(e.pointerId); olStroke=[p,x]; olDab(p,x); drawEditor(); return; }
+  const redoSaved=redoStack.slice(); $("ed").setPointerCapture(e.pointerId); pushUndo();
+  if(mode==="choose"){ const [p,x]=cellAt(e), t=tor(p,x);
+    if(!S.has(t)){ undoStack.pop(); redoStack=redoSaved; undoUI(); }
+    if(S.has(t)){ chosenT=t; $("chooseMsg").textContent="That shape is now the motif. The band is centered on it."; drawEditor(); commit(); }
+    else $("chooseMsg").textContent="Pick a light (LC) shape: the band shows light motifs on its outside face.";
+    return; }
+  const [p,x]=cellAt(e); stroke={last:p+","+x, v: mode==="detail" ? 1-Dt[tor(p,x)] : null};
+  if(editBy==="pixel") liveC=colorArray();
+  apply(p,x);
+});
+$("ed").addEventListener("pointermove",e=>{
+  if(olStroke){ const [p,x]=cellAt(e); if(p===olStroke[0]&&x===olStroke[1])return; const [p0,x0]=olStroke, n=Math.max(Math.abs(p-p0),Math.abs(x-x0));
+    for(let i=1;i<=n;i++) olDab(Math.round(p0+(p-p0)*i/n), Math.round(x0+(x-x0)*i/n)); olStroke=[p,x]; drawEditor(); return; }
+  if(!stroke)return; const [p,x]=cellAt(e); const k=p+","+x; if(k===stroke.last)return;
+  const [p0,x0]=stroke.last.split(",").map(Number), n=Math.max(Math.abs(p-p0),Math.abs(x-x0));
+  for(let i=1;i<=n;i++){ const pp=Math.round(p0+(p-p0)*i/n), xx=Math.round(x0+(x-x0)*i/n); if(liveC)pix(pp,xx); else if(mode==="detail")setDetail(pp,xx,stroke.v); else paint(pp,xx); }
+  stroke.last=k; drawEditor(); drawTile(); });
+const endStroke=()=>{ if(olStroke){ olStroke=null; olStats(); drawEditor(); return; }
+  if(!stroke)return; stroke=null;
+  if(liveC){ const d=deriveFromColors(liveC, S); S=d.S; Dt=d.D; chainWarn=d.chains; liveC=null; drawEditor(); drawTile(); }
+  commit(); };
+$("ed").addEventListener("pointerup",endStroke); $("ed").addEventListener("pointercancel",endStroke);
+function pix(p,x){ const t=tor(p,x), v=mode==="light"?1:0; liveC[t]=v; liveC[partner(t)]=1-v; }
+function apply(p,x){ if(liveC)pix(p,x); else if(mode==="detail")setDetail(p,x,stroke.v); else paint(p,x); drawEditor(); drawTile(); }
+for(const [id,m] of [["mLight","light"],["mDark","dark"],["mDetail","detail"],["mChoose","choose"]])
+  $(id).onclick=()=>{mode=m; for(const k of ["mLight","mDark","mDetail","mChoose"])$(k).setAttribute("aria-pressed",k===id);
+    $("chooseMsg").textContent = m==="choose" ? "Click a light shape to make it the motif." : ""; };
+$("undo").onclick=()=>{
+  if(editBy==="outline" && olHist.length){ RG=olHist.pop(); olDirty=olHist.length>0; olStats(); drawEditor(); return; }
+  designUndo(); };
+/* design history: every change to the stitches goes through pushUndo(); undo and redo swap snapshots */
+function pushUndo(){ undoStack.push(JSON.stringify(snapshot())); if(undoStack.length>100) undoStack.shift(); redoStack=[]; undoUI(); }
+function restoreSnap(str){ load(JSON.parse(str)); syncSize(); drawEditor(); drawTile(); commit(); }
+function designUndo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(snapshot())); restoreSnap(undoStack.pop()); undoUI(); }
+function designRedo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(snapshot())); restoreSnap(redoStack.pop()); undoUI(); }
+function undoUI(){ const u=$("fdUndo"), r=$("fdRedo"); if(u) u.disabled=!undoStack.length; if(r) r.disabled=!redoStack.length; }
+
+function syncSize(){ $("fdP").value=H/2; $("fdQ").value=W/2; }
+
+
+/* ---------- fundamental domain painter ----------
+   column: rows [0,H) × pairs [0,ceil(W/2)); its right edge is a glide line. When Q = W/2 is a half
+           integer the glide line runs down the middle of the last column, so stitch (r,m) and
+           (r+H/2,m) in that column are each other's partner and always opposite colors
+   strip:  rows [0,H/2) × pairs [0,W); the strip below is its glide mirror
+   Either way the glide partner of (r,c) is (r+H/2, W-1-c), so the same rule fills the rest.
+   With “glide axes through stitches” (GA = 1) the partner is (r+H/2, W-c): the axes run down the middle of
+   columns 0 and W/2, those two columns are their own partners, and the column domain is W/2+1 columns wide. */
+let fdColor=0, fdLive=null, fdLast=null, fdShape="strip";
+const DW=()=>fdShape==="strip"?W:(GA?Math.floor(W/2)+1:Math.ceil(W/2)), DH=()=>fdShape==="strip"?h:H;
+const selfCol=c=>fdShape==="column"&&md(W-1+GA-c,W)===c;   // a column that is its own glide partner
+const FDW=()=>Math.max(14,Math.min(56,Math.floor(760/DW()))), FDH=()=>Math.max(10,Math.min(FDW()*0.75,Math.floor(1240/DH())));
+function domainFromState(){ const dw=DW(), dh=DH(), vx=VX(), d=new Uint8Array(dw*dh); for(let r=0;r<dh;r++)for(let c=0;c<dw;c++) d[r*dw+c]=colT(r*W+md(c+vx,W)); return d; }
+function stateFromDomain(d, keep){
+  const dw=DW(), dh=DH(), Cc=new Uint8Array(W*H);
+  const vx=VX(); for(let r=0;r<dh;r++)for(let c0=0;c0<dw;c0++){ if(selfCol(c0)&&r>=h) continue; const c=md(c0+vx,W), v=d[r*dw+c0]; Cc[r*W+c]=v; Cc[md(r+h,H)*W+md(W-1+GA-c,W)]=1-v; }
+  const res=deriveFromColors(Cc, keep?S:null); S=res.S; Dt=res.D; chainWarn=res.chains;
+}
+function patColor(p,x){
+  if(!fdLive) return full(p,x);
+  const dw=DW(), dh=DH(), vx=VX(), r=md(p,H), c=md(x-vx,W);
+  if(r<dh && c<dw) return fdLive[r*dw+c];
+  const r2=md(r-h,H), c2=md(W-1+GA-md(x,W)-vx,W); return 1-fdLive[r2*dw+c2];
+}
+function drawDomain(){
+  const cv=$("fd"), g=cv.getContext("2d");
+  const dw=DW(), dh=DH(), cw=FDW(), ch=FDH(), d=fdLive||domainFromState();
+  cv.width=Math.round(dw*cw)+2; cv.height=Math.round(dh*ch)+2;
+  const mc=css("--mc"), cc=css("--cc"), acc=css("--accent");
+  for(let r=0;r<dh;r++)for(let c=0;c<dw;c++){ g.fillStyle=d[r*dw+c]?mc:cc; g.fillRect(1+c*cw,1+r*ch,cw+0.5,ch+0.5); }
+  g.strokeStyle="rgba(127,127,127,0.35)"; g.lineWidth=1; g.beginPath();
+  for(let c=0;c<=dw;c++){g.moveTo(1+c*cw+0.5,1); g.lineTo(1+c*cw+0.5,1+dh*ch);} for(let r=0;r<=dh;r++){g.moveTo(1,1+r*ch+0.5); g.lineTo(1+dw*cw,1+r*ch+0.5);} g.stroke();
+  g.strokeStyle=acc; g.lineWidth=2; g.strokeRect(1,1,dw*cw,dh*ch);
+  g.setLineDash([6,4]); g.lineWidth=3; g.beginPath();
+  for(const x of axesIn(dw)){ g.moveTo(1+x*cw,1); g.lineTo(1+x*cw,1+dh*ch); }
+  g.stroke(); g.setLineDash([]);
+  if($("sgShow").checked) drawMeetPoints(g,tileAnalysis(liveColors()),1,1,cw,ch,dh,dw,VX());
+}
+function axesIn(cols){ const a=md(GA/2-VX(),W/2), out=[]; for(let x=a;x<=cols+1e-9;x+=W/2) out.push(x); return out; }   // glide axes in painter columns
+function drawPattern(){
+  const cv=$("fdPat"), g=cv.getContext("2d"), q=W/2, rowsN=3*H, ncol=4;
+  const sw=Math.max(4,Math.min(30,Math.floor(540/(q*ncol)))), sh=sw*0.714;
+  cv.width=Math.round(q*ncol*sw); cv.height=Math.round(rowsN*sh);
+  const mc=css("--mc"), cc=css("--cc"), ink=css("--ink"), acc=css("--accent");
+  const vx=VX(); for(let p=0;p<rowsN;p++)for(let x=0;x<q*ncol;x++){ g.fillStyle=patColor(p,x+vx)?mc:cc; g.fillRect(x*sw,p*sh,sw+0.5,sh+0.5); }
+  g.strokeStyle=ink; g.globalAlpha=0.45; g.lineWidth=1;
+  if(fdShape==="strip"){ for(let n=0;n*W<q*ncol;n++) for(let k=0;k*h<rowsN;k++) g.strokeRect(n*W*sw+0.5,k*h*sh+0.5,W*sw,h*sh); }
+  else for(let n=0;n<ncol;n++){ const off=(n%2)?h:0; for(let k=-1;k*H+off<rowsN;k++) g.strokeRect((n*q+GA/2)*sw+0.5,(k*H+off)*sh+0.5,q*sw,H*sh); }
+  g.globalAlpha=1; g.setLineDash([6,4]); g.strokeStyle=acc; g.lineWidth=2; g.beginPath();
+  for(const ax of axesIn(q*ncol)){ if(ax===0) continue; const x=ax*sw; g.moveTo(x,0); g.lineTo(x,cv.height); } g.stroke(); g.setLineDash([]);
+  g.lineWidth=3; g.strokeRect(1.5,1.5,DW()*sw-2,DH()*sh-2);
+  if($("sgShow").checked) drawMeetPoints(g,tileAnalysis(liveColors()),0,0,sw,sh,rowsN,q*ncol,vx);
+}
+function fdCell(e){ const cv=$("fd"), b=cv.getBoundingClientRect(), sx=cv.width/b.width, sy=cv.height/b.height;
+  const c=Math.floor(((e.clientX-b.left)*sx-1)/FDW()), r=Math.floor(((e.clientY-b.top)*sy-1)/FDH());
+  return (r>=0&&r<DH()&&c>=0&&c<DW())?[r,c]:null; }
+function fdPaint(a,b){ const dw=DW(), [r0,c0]=a||b, [r1,c1]=b, n=Math.max(Math.abs(r1-r0),Math.abs(c1-c0),1);
+  for(let i=0;i<=n;i++){ const r=Math.round(r0+(r1-r0)*i/n), c=Math.round(c0+(c1-c0)*i/n); fdLive[r*dw+c]=fdColor; if(selfCol(c)) fdLive[md(r+h,H)*dw+c]=1-fdColor; } }
+$("fd").style.cssText="cursor:crosshair;touch-action:none;border:1px solid var(--rule);border-radius:6px";
+$("fd").addEventListener("pointerdown",e=>{ const cl=fdCell(e); if(!cl)return; $("fd").setPointerCapture(e.pointerId);
+  fdRedoSaved=redoStack.slice(); pushUndo();
+  fdLive=domainFromState(); fdLast=cl; fdPaint(null,cl); drawDomain(); drawPattern(); });
+$("fd").addEventListener("pointermove",e=>{ if(!fdLive)return; const cl=fdCell(e); if(!cl||(cl[0]===fdLast[0]&&cl[1]===fdLast[1]))return;
+  fdPaint(fdLast,cl); fdLast=cl; drawDomain(); drawPattern(); });
+let fdRedoSaved=[];
+const fdEnd=()=>{ if(!fdLive)return; const d=fdLive; fdLive=null; const before=domainFromState();
+  if(before.every((v,i)=>v===d[i])){ undoStack.pop(); redoStack=fdRedoSaved; drawDomain(); drawPattern(); undoUI(); return; }   // nothing changed
+  stateFromDomain(d,true); drawEditor(); drawTile(); commit(); };
+$("fd").addEventListener("pointerup",fdEnd); $("fd").addEventListener("pointercancel",fdEnd);
+for(const [id,v] of [["fdMC",1],["fdCC",0]]) $(id).onclick=()=>{ fdColor=v; $("fdMC").setAttribute("aria-pressed",v===1); $("fdCC").setAttribute("aria-pressed",v===0); };
+$("fdFill").onclick=()=>{ pushUndo(); stateFromDomain(new Uint8Array(DW()*DH()).fill(1),false); drawEditor(); drawTile(); commit(); };
+$("fdUndo").onclick=designUndo; $("fdRedo").onclick=designRedo;
+document.addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; const t=e.target, tag=t&&t.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return;
+  const k=e.key.toLowerCase();
+  if(k==="z"&&!e.shiftKey){ e.preventDefault(); designUndo(); } else if((k==="z"&&e.shiftKey)||k==="y"){ e.preventDefault(); designRedo(); } });
+$("fdShape").onchange=()=>{ fdShape=$("fdShape").value; axisUI(); drawDomain(); drawPattern(); saveSettings(); };
+// move the glide axes under a fixed drawing: keep the painted domain, change GA (and DOX), rebuild
+function setAxes(nGA,nDOX){ if(nGA===GA&&nDOX===DOX) return;
+  pushUndo(); const old=domainFromState(), odw=DW(), dh=DH(); GA=nGA; DOX=nDOX; const dw=DW(), d=new Uint8Array(dw*dh);
+  for(let r=0;r<dh;r++)for(let c=0;c<dw;c++) d[r*dw+c]=c<odw?old[r*odw+c]:1;
+  stateFromDomain(d,false); axisUI(); drawEditor(); drawTile(); commit(); }
+$("fdGA").onchange=()=>setAxes(+$("fdGA").value, DOX);
+function axisUI(){ fdShape="strip"; $("fdGAwrap").style.display="none"; $("fdAXwrap").style.display="";
+  const sel=$("fdAX"), a=md(GA/2-DOX,W/2); sel.innerHTML="";
+  for(let t=0;t<W;t++){ const v=t/2, o=document.createElement("option"); o.value=String(v); o.textContent=v===0?"0 (the left edge)":`${v} stitch${v===1?"":"es"} from the left edge`; sel.appendChild(o); }
+  sel.value=String(a); $("fdGA").value=String(GA); }
+$("fdAX").onchange=()=>{ const a=parseFloat($("fdAX").value), nGA=Math.round(2*a)%2; setAxes(nGA, md(nGA/2-a,W)); };
+$("sgShow").onchange=()=>{ drawDomain(); drawPattern(); };
+$("fdSize").onclick=()=>{
+  // new repeat size from the inputs, in the current shape
+  const Pn=Math.max(2,Math.min(40,parseInt($("fdP").value)||14)), Qn=Math.max(1.5,Math.min(30,Math.round((parseFloat($("fdQ").value)||10)*2)/2));   // Q may be a half integer
+  const nW=Math.round(2*Qn), nH=2*Pn;
+  const old=domainFromState(), odw=DW(), odh=DH(); pushUndo();
+  load(blank(nW,nH)); DOX=md(DOX,W); const dw=DW(), dh=DH(), d=new Uint8Array(dw*dh).fill(1);
+  // rows: keep the top; columns: add or remove evenly on both sides (an odd column is added or removed on the right)
+  const off=Math.trunc((dw-odw)/2);
+  for(let r=0;r<Math.min(dh,odh);r++)for(let c=0;c<odw;c++){ const nc=c+off; if(nc>=0&&nc<dw) d[r*dw+nc]=old[r*odw+c]; }
+  stateFromDomain(d,false); syncSize(); axisUI(); drawEditor(); drawTile(); commit();
+};
+
+/* ---------- band ---------- */
+let B=null;
+function computeBand(){
+  const periods=parseInt($("inBand").value), loopB=Math.max(1,parseInt($("inLoop").value)||6), panB=Math.max(1,parseInt($("inPanel").value)||2);
+  const BR=periods*h, Lp0=panB*W, Lw=loopB*W, P=2*(Lp0+Lw), Dx0=Lp0+Lw, Lp=Lp0+GA, X0=Dx0+Lp-1;   // with axes through stitches the middle is one stitch wider, so the graft mirror lands on a glide axis
+  const e=Math.max(0,Math.min(Math.floor(Lw/2)-1, parseInt($("inExt").value)||0));
+  computePieces();
+  const main=PIECES[mainPiece()];
+  const shift=parseInt($("inShift").value)||0;
+  // K = pattern row at the top of the band (round BR). The motif row is centered. When P is odd the band has an odd
+  // number of rows and the motif is centered by its height, so if the margins can't match the top (round BR) gets the
+  // smaller one, e.g. (P−1)/2 against (P+1)/2, and one extra round after the graft evens them out.
+  const ex=main; const K=(BR%2?main.r0-Math.floor((BR-(main.r1-main.r0+1))/2):Math.round(main.rc-(BR-1)/2))+shift, mid=K+(BR-1)/2;
+  const topM=main.r0-K, botM=K+BR-1-main.r1;   // plain rows above and below the center motif
+  const isCenter=I=> I[0]===1 && Math.abs(PIECES[I[3]].rc+I[1]*H-mid)<=h/2;
+  const hitStretch=(a,b,s0,s1)=>{ for(const k of [-1,0,1]){ if(a<s1+k*P && b>=s0+k*P) return true; } return false; };
+  const cache=new Map(), panelRule=$("inPanelRule").value;
+  function shown(I){
+    if(isCenter(I)) return true;
+    const [L,m,n,pc]=I, ex=PIECES[pc];
+    const kk=I.join(","); if(cache.has(kk)) return cache.get(kk);
+    let rlo,rhi,clo,chi;
+    if(L){ rlo=ex.r0+m*H; rhi=ex.r1+m*H; clo=ex.c0+n*W; chi=ex.c1+n*W; }
+    else { rlo=ex.r0+m*H+h; rhi=ex.r1+m*H+h; clo=W-1+GA-(ex.c1+n*W); chi=W-1+GA-(ex.c0+n*W); }
+    let v;
+    if(panelRule==="centre"){ const cx = L ? ex.cc+n*W : W-1+GA-(ex.cc+n*W);
+      const inS=(s0,s1)=>[-1,0,1].some(k=>cx>=s0+k*P-0.5 && cx<s1+k*P-0.5);
+      v=(inS(0,Lp) && rhi>=K+BR-1) || (inS(Dx0,Dx0+Lp) && rlo<=K); }
+    else v=(hitStretch(clo,chi,0,Lp) && rhi>=K+BR-1) || (hitStretch(clo,chi,Dx0,Dx0+Lp) && rlo<=K);
+    cache.set(kk,v); return v;
+  }
+  const inR=(x,s0,s1)=>[-1,0,1].some(k=>x>=s0+k*P && x<s1+k*P);
+  function regionShow(I,x){ const [L,m,n,pc]=I, rc=PIECES[pc].rc+m*H+(L?0:h);
+    return (inR(x,-e,Lp+e) && rc>mid) || (inR(x,Dx0-e,Dx0+Lp+e) && rc<mid); }
+  const F=new Uint8Array(BR*P), PL=new Uint8Array(BR*P), FU=new Uint8Array(BR*P), SH=new Uint8Array(BR*P);
+  for(let j=0;j<BR;j++)for(let x=0;x<P;x++){
+    const p=j+K, f=full(p,x), I=inst(p,x), i=j*P+x;
+    const sh = panelRule==="region" ? (isCenter(I) || regionShow(I,x)) : shown(I); SH[i]=sh?1:0; FU[i]=f; PL[i]=isCenter(I)?f:0; F[i]=sh?f:0;
+  }
+  // hand edits in the middle (they override the tiled pattern and are left out of the checks)
+  const ED=new Uint8Array(BR*P); let nEd=0;
+  for(const [k,v] of MEDIT){ const [d,X]=k.split(",").map(Number); if(X<-e||X>=Lp+e) continue;
+    let i; if(d<0){ const j=BR+d; if(j<0) continue; i=j*P+md(X,P); F[i]=v; } else { if(d>=BR) continue; i=d*P+md(X0-X,P); F[i]=1-v; }
+    ED[i]=1; SH[i]=1; nEd++; }
+  // checks
+  let art=0; const artList=[];
+  for(let j=0;j<BR;j++)for(let x=0;x<P;x++){
+    const a=j*P+x;
+    for(const b of [j*P+md(x+1,P), j+1<BR ? (j+1)*P+x : -1]){ if(b<0)continue;
+      if(F[a]!==F[b] && FU[a]===FU[b] && PL[a]===PL[b] && !ED[a] && !ED[b]){ art++; artList.push([a,b]); } }
+  }
+  const asm=(q,X)=> q<BR ? F[q*P+md(X,P)] : 1-F[(q-BR)*P+md(X0-X,P)];
+  let graftOK=true, asmArt=0;
+  for(let X=-e;X<Lp+e;X++){
+    for(const q of [BR-1,BR]){ const ii = q<BR ? q*P+md(X,P) : (q-BR)*P+md(X0-X,P); if(SH[ii] && !ED[ii] && asm(q,X)!==full(q+K,X)) graftOK=false; }
+    for(let q=BR;q<2*BR-1;q++){ // inside the turned pass
+      const a=asm(q,X), b=asm(q+1,X), fa=full(q+K,X), fb=full(q+1+K,X);
+      const pa=1-PL[(q-BR)*P+md(X0-X,P)], pb=1-PL[(q+1-BR)*P+md(X0-X,P)];
+      if(a!==b && fa===fb && pa===pb && !ED[(q-BR)*P+md(X0-X,P)] && !ED[(q+1-BR)*P+md(X0-X,P)]){ asmArt++; const xb=md(X0-X,P); artList.push([(q-BR)*P+xb,(q+1-BR)*P+xb]); }
+    }
+  }
+  const pieces=PIECES.length;
+  const fits = main.r0>=K && main.r1<=K+BR-1;
+    const FD=new Uint8Array(BR*P), PLD=new Uint8Array(BR*P); for(let j=0;j<BR;j++)for(let x=0;x<P;x++){ FD[j*P+md(x+e+P/2,P)]=F[j*P+x]; PLD[j*P+md(x+e+P/2,P)]=PL[j*P+x]; }
+  B={periods,loopB,panB,BR,Lp,Lw,P,Dx0,X0,K,oddRows:botM-topM===1&&topM>=0,topM,botM,F,FD,PLD,e,art:art+asmArt,artList,graftOK,pieces,fits,ex,asm,nEd};
+}
+
+/* ---------- drawing the band ---------- */
+function drawBand(){
+  const {BR,P,FD:F,Lp,Dx0,e}=B, cv=$("band"), g=cv.getContext("2d"); const GP=graftPairs(), E2=2*e;
+  const sw=Math.max(1.6,Math.min(6,1120/P)), sh=sw*0.714, pad=26;
+  cv.width=Math.round(P*sw+2); cv.height=Math.round(BR*sh+pad*2);
+  const mc=css("--mc"), cc=css("--cc"), acc=css("--accent"), muted=css("--muted");
+  g.fillStyle=css("--paper"); g.fillRect(0,0,cv.width,cv.height);
+  for(let j=0;j<BR;j++)for(let x=0;x<P;x++){g.fillStyle=F[j*P+x]?mc:cc; g.fillRect(1+x*sw,pad+j*sh,sw+0.4,sh+0.4);}
+  g.setLineDash([5,3]); g.strokeStyle=acc; g.lineWidth=3; g.beginPath();
+  g.moveTo(1+Dx0*sw,pad+BR*sh+2); g.lineTo(1+(Dx0+Lp+E2)*sw,pad+BR*sh+2);
+  g.moveTo(1,pad-2); g.lineTo(1+(Lp+E2)*sw,pad-2); g.stroke(); g.setLineDash([]);
+  g.font="12px "+css("--body"); g.fillStyle=muted; g.textAlign="left";
+  g.fillText(`pairs ${GP.Ltext}: graft edge (from the cast-on)`,1+Dx0*sw,pad+BR*sh+18);
+  g.fillText(`pairs ${GP.Dlo}–${GP.Dhi}: graft edge (live, end of the last round)`,1,pad-10);
+  g.textAlign="right"; g.fillText("pair 1",cv.width-2,pad+BR*sh+18);
+  if(B.artList.length){ g.strokeStyle=css("--bad"); g.lineWidth=2.5;
+    for(const [a,b] of B.artList){ const ja=Math.floor(a/P), xa=md(a%P+e+P/2,P), jb=Math.floor(b/P), xb=md(b%P+e+P/2,P);
+      let cx=1+((xa+xb)/2+0.5)*sw, cy=pad+((ja+jb)/2+0.5)*sh; if(Math.abs(xa-xb)>1) cx=1+0.5*sw;
+      g.beginPath(); g.arc(cx,cy,Math.max(6,sw*2.2),0,2*Math.PI); g.stroke(); } }
+}
+function drawAsm(){
+  const {BR,Lp,asm,e}=B, cv=$("asm"), g=cv.getContext("2d");
+  const ext=W+e, cols=Lp+2*ext, sw=Math.max(2.5,Math.min(20,1120/cols)), sh=sw*0.714;
+  cv.width=Math.round(cols*sw); cv.height=Math.round(2*BR*sh);
+  const mc=css("--mc"), cc=css("--cc");
+  for(let q=0;q<2*BR;q++)for(let i=0;i<cols;i++){ const X=i-ext;
+    g.globalAlpha=(X>=-e&&X<Lp+e)?1:0.35; g.fillStyle=asm(q,X)?mc:cc; g.fillRect(i*sw,q*sh,sw+0.4,sh+0.4); }
+  g.globalAlpha=1; g.setLineDash([6,4]); g.strokeStyle=css("--accent"); g.lineWidth=2;
+  g.beginPath(); g.moveTo((ext-e)*sw,BR*sh); g.lineTo((ext+Lp+e)*sw,BR*sh); g.stroke(); g.setLineDash([]);
+  ASMG={ext,sw,sh,cols,BR,e,Lp};
+  for(const [k,v] of MEDIT){ const [d,X]=k.split(",").map(Number); if(X<-e||X>=Lp+e||d<-BR||d>=BR) continue; const q=d+BR;
+    g.fillStyle=v?css("--cc"):css("--mc"); g.beginPath(); g.arc((X+ext+0.5)*sw,(q+0.5)*sh,Math.max(1.2,Math.min(sw,sh)*0.22),0,7); g.fill(); }
+  if($("meOn")) $("asm").style.cursor=$("meOn").checked?"crosshair":"";
+  if($("meMsg")) $("meMsg").textContent=MEDIT.size?`${MEDIT.size} stitch${MEDIT.size>1?"es":""} edited.`:"";
+}
+let ASMG=null, meTool=1, meLive=false, meLast=null;
+function meCell(ev){ const cv=$("asm"), b=cv.getBoundingClientRect(), x=(ev.clientX-b.left)*cv.width/b.width, y=(ev.clientY-b.top)*cv.height/b.height, G=ASMG;
+  const X=Math.floor(x/G.sw)-G.ext, q=Math.floor(y/G.sh); if(X<-G.e||X>=G.Lp+G.e||q<0||q>=2*G.BR) return null; return [q-G.BR,X]; }
+function mePaint(cell){ const [d,X]=cell, k=d+","+X;
+  if(meTool===2){ MEDIT.delete(k); return; }
+  // store only real changes from the tiled pattern
+  MEDIT.delete(k); computeBand(); const now=B.asm(d+B.BR,X); if(now!==meTool) MEDIT.set(k,meTool); }
+$("asm").addEventListener("pointerdown",ev=>{ if(!$("meOn").checked) return; const c=meCell(ev); if(!c) return; $("asm").setPointerCapture(ev.pointerId);
+  pushUndo(); meLive=true; meLast=c.join(); mePaint(c); computeBand(); drawAsm(); });
+$("asm").addEventListener("pointermove",ev=>{ if(!meLive) return; const c=meCell(ev); if(!c||c.join()===meLast) return; meLast=c.join(); mePaint(c); computeBand(); drawAsm(); });
+const meEnd=()=>{ if(!meLive) return; meLive=false; commit(); };
+$("asm").addEventListener("pointerup",meEnd); $("asm").addEventListener("pointercancel",meEnd);
+$("asm").style.touchAction="none";
+for(const [id,v] of [["meMC",1],["meCC",0],["meErase",2]]) $(id).onclick=()=>{ meTool=v; for(const [i2,v2] of [["meMC",1],["meCC",0],["meErase",2]]) $(i2).setAttribute("aria-pressed",v2===v); if(!$("meOn").checked){ $("meOn").checked=true; drawAsm(); } };
+$("meOn").onchange=()=>drawAsm();
+$("meClear").onclick=()=>{ if(!MEDIT.size) return; pushUndo(); MEDIT.clear(); commit(); };
+
+
+/* ---------- paper model: band + flipped, color-swapped copy, to fold ---------- */
+function pmModel(){
+  const {BR,P,FD:F,Lp,Dx0,X0}=B;
+  const sw=Math.max(1,parseFloat($("pmW").value)||2.5), rh=sw*0.714;
+  const rows=[];                       // 2*BR rows: band, then its flipped color-swapped copy
+  for(let j=0;j<BR;j++){ const r=new Uint8Array(P); for(let x=0;x<P;x++) r[x]=F[j*P+x]; rows.push(r); }
+  for(let i=0;i<BR;i++){ const r=new Uint8Array(P), src=rows[BR-1-i]; for(let x=0;x<P;x++) r[x]=1-src[x]; rows.push(r); }
+  return {BR,P,Lp,Dx0,X0,sw,rh,rows};
+}
+const hexRGB=hx=>{ hx=hx.replace("#",""); if(hx.length===3)hx=hx.split("").map(c=>c+c).join(""); return [0,2,4].map(i=>parseInt(hx.substr(i,2),16)/255); };
+function pmRuns(row,x0,x1){ const out=[]; let s=x0; for(let x=x0+1;x<=x1;x++){ if(x===x1||row[x]!==row[s]){ out.push([s,x,row[s]]); s=x; } } return out; }
+function pmSVG(){
+  const m=pmModel(), {BR,P,Lp,Dx0,X0,sw,rh,rows}=m, pad=10, tab=8, Wmm=P*sw, Hmm=2*BR*rh;
+  const mc=css("--mc")||"#ece2cc", cc=css("--cc")||"#28344a", acc="#b4552d";
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${(Wmm+tab+2*pad).toFixed(2)}mm" height="${(Hmm+2*pad+14).toFixed(2)}mm" viewBox="0 0 ${(Wmm+tab+2*pad).toFixed(2)} ${(Hmm+2*pad+14).toFixed(2)}">`;
+  o+=`<rect width="100%" height="100%" fill="#ffffff"/><g transform="translate(${pad},${pad+10})" shape-rendering="crispEdges">`;
+  rows.forEach((row,r)=>{ for(const [a,b,v] of pmRuns(row,0,P)) o+=`<rect x="${(a*sw).toFixed(3)}" y="${(r*rh).toFixed(3)}" width="${((b-a)*sw+0.02).toFixed(3)}" height="${(rh+0.02).toFixed(3)}" fill="${v?mc:cc}"/>`; });
+  o+=`</g><g transform="translate(${pad},${pad+10})" fill="none">`;
+  o+=`<rect x="${Wmm}" y="0" width="${tab}" height="${Hmm}" fill="#eeeeee" stroke="#000" stroke-width="0.3"/>`;
+  o+=`<text x="${Wmm+tab/2}" y="${Hmm/2}" font-size="3" font-family="Helvetica,Arial,sans-serif" fill="#333" text-anchor="middle" transform="rotate(90 ${Wmm+tab/2} ${Hmm/2})">glue under the left end to close the ring</text>`;
+  o+=`<rect x="0" y="0" width="${Wmm}" height="${Hmm}" stroke="#000" stroke-width="0.4"/>`;
+  o+=`<line x1="0" y1="${BR*rh}" x2="${Wmm+tab}" y2="${BR*rh}" stroke="#000" stroke-width="0.3" stroke-dasharray="2 1.5"/>`;
+  // graft edges: A on the fold (pairs of the upper pass), A on the open edge (lower pass)
+  const e=B.e;
+  const mark=(x0,x1,y,above,flip,la=true,lb=true,lm=true)=>{ let t=`<line x1="${x0*sw}" y1="${y}" x2="${x1*sw}" y2="${y}" stroke="${acc}" stroke-width="1"/>`;
+    const ty=above?y-1.5:y+4; const L=flip?["b","a"]:["a","b"];
+    const lab=(x,txt)=>`<rect x="${x-1.7}" y="${ty-2.9}" width="3.4" height="3.6" rx="0.6" fill="#ffffff"/><text x="${x}" y="${ty}" font-size="3.2" font-weight="700" font-family="Helvetica,Arial,sans-serif" fill="${acc}" text-anchor="middle">${txt}</text>`;
+    if(la) t+=lab(x0*sw+2.4,L[0]); if(lb) t+=lab(x1*sw-2.4,L[1]); if(lm) t+=lab((x0+x1)/2*sw,"A"); return t; };
+  o+=mark(Dx0,Dx0+Lp+2*e,BR*rh,true,false)+mark(Dx0,Dx0+Lp+2*e,BR*rh,false,false)+mark(0,Lp+2*e,0,false,true)+mark(0,Lp+2*e,Hmm,true,true);   // every label sits inside the strip, so it survives the cut
+  for(let x=0;x<P;x+=W) o+=`<text x="${x*sw}" y="-6" font-size="2.6" font-family="Helvetica,Arial,sans-serif" fill="#555">${P-x}</text>`;
+  o+=`<text x="0" y="${Hmm+7}" font-size="3" font-family="Helvetica,Arial,sans-serif" fill="#333">Horseman cowl paper model. Cut on the solid outline, fold on the dashed line printed sides out, glue the blank sides together; ${twistText().paper.replace("the last tab under the start of strip 1","the tab under the left end")};${pmLockText().replace(/^ F/," f").replace(/\.$/,";")} then join the two orange edges, A to A, matching a to a and b to b (labels are inside the strip). Numbers are stitch pairs.</text>`;
+  return o+`</g></svg>`;
+}
+function pmPDF(onlyCount,orient){   // orient: "landscape", "portrait" or "best" (default: the page setting)
+  orient=orient||$("pmOrient").value;
+  const m=pmModel(), {BR,P,Lp,Dx0,rows}=m, paper=$("pmPaper").value;
+  const MM=72/25.4, long=(paper==="a4"?297:279.4), short=(paper==="a4"?210:215.9), margin=12, tab=8, head1=30, headN=8, numsH=7, gapH=6;
+  // stitch size: as asked, but never taller than a page can hold
+  let sw=m.sw; const maxSw=(long-2*margin-head1-numsH)/(2*BR*0.714); let scaled=false; if(sw>maxSw){ sw=maxSw; scaled=true; }
+  const rh=sw*0.714, Hmm=2*BR*rh, slotH=numsH+Hmm+gapH;
+  // try landscape and portrait; fill each page with strips top to bottom before starting the next; keep the layout with fewest pages
+  const plan=(pw,ph)=>{ const per=Math.max(1,Math.floor((pw-2*margin-tab)/sw)), nseg=Math.ceil(P/per);
+    const fit=(hd)=>Math.max(0,Math.floor((ph-2*margin-hd+gapH)/slotH));
+    const first=fit(head1), next=fit(headN); if(first<1&&next<1) return null;
+    const pages=first>=nseg?1:1+Math.ceil((nseg-Math.max(first,0))/Math.max(next,1));
+    return {pw,ph,per,nseg,first:Math.max(first,1),next:Math.max(next,1),pages}; };
+  const opts=(orient==="landscape"?[plan(long,short)]:orient==="portrait"?[plan(short,long)]:[plan(long,short),plan(short,long)]).filter(Boolean); opts.sort((a,b)=>a.pages-b.pages||b.pw-a.pw);
+  if(!opts.length) return {pages:Infinity,strips:0};
+  const {pw,ph,per,nseg,first,next,pages}=opts[0];
+  if(onlyCount) return {pages,strips:nseg,land:pw>ph,per,sw,pw,ph,first,next};
+  const [mr,mg,mb]=hexRGB(css("--mc")||"#ece2cc"), [cr,cg,cb]=hexRGB(css("--cc")||"#28344a");
+  const esc=t=>t.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const f=n=>(n*MM).toFixed(2), acc="0.706 0.333 0.176", e=B.e;
+  const streams=[]; let c="", pageNo=0, slot=0, cap=first;
+  const header=()=>{ c+=`BT 0.1 0.1 0.1 rg /F1 10 Tf 1 0 0 1 ${f(margin)} ${f(ph-margin+1)} Tm (${esc(`Horseman cowl paper model - page ${pageNo+1} of ${pages}`)}) Tj ET\n`;
+    if(pageNo===0){ const lines=["Cut each strip on its solid outline. Fold on the dashed line with the printed sides out, and glue the blank sides together.",
+      "Glue strip 2 onto the gray tab of strip 1, and so on in order.",
+      (t=>t[0].toUpperCase()+t.slice(1))(twistText().paper)+".",
+      "The orange lines are the two edges to join; their labels a, A, b are printed inside the strip, on both faces.",
+      ...(pmLockText()?[pmLockText().trim()]:[]),
+      "Bring edge A on the fold against edge A on the open side, turning that stretch over: a to a, b to b. Tape them together."];
+      const lim=Math.floor((pw-2*margin)*MM/3.4), wrapped=[];   // wrap to the page width (about 3.4 pt a letter at this size)
+      lines.forEach(l=>{ let cur=""; l.split(" ").forEach(w=>{ if(cur&&(cur+" "+w).length>lim){ wrapped.push(cur); cur=w; } else cur=cur?cur+" "+w:w; }); wrapped.push(cur); });
+      c+=`BT 0.25 0.25 0.25 rg /F1 7.5 Tf `; wrapped.forEach((l,i)=>{ c+=`1 0 0 1 ${f(margin)} ${f(ph-margin-4.2-i*3.3)} Tm (${esc(l)}) Tj `; }); c+=`ET\n`; } };
+  header();
+  for(let sg=0;sg<nseg;sg++){
+    if(slot>=cap){ streams.push(c); c=""; pageNo++; slot=0; cap=next; header(); }
+    const hd = pageNo===0?head1:headN, x0=sg*per, x1=Math.min(P,x0+per), segW=(x1-x0)*sw, left=margin;
+    const top=ph-margin-hd-numsH-slot*slotH;          // top edge of this strip
+    const Y=r=>top-(r+1)*rh;
+    rows.forEach((row,r)=>{ let cur=-1;
+      for(const [a,b,v] of pmRuns(row,x0,x1)){ if(v!==cur){ c+= v?`${mr.toFixed(3)} ${mg.toFixed(3)} ${mb.toFixed(3)} rg\n`:`${cr.toFixed(3)} ${cg.toFixed(3)} ${cb.toFixed(3)} rg\n`; cur=v; }
+        c+=`${f(left+(a-x0)*sw)} ${f(Y(r))} ${f((b-a)*sw+0.03)} ${f(rh+0.03)} re f\n`; } });
+    c+=`0.93 0.93 0.93 rg ${f(left+segW)} ${f(top-Hmm)} ${f(tab)} ${f(Hmm)} re f\n0 0 0 RG 0.6 w ${f(left+segW)} ${f(top-Hmm)} ${f(tab)} ${f(Hmm)} re S\n`;
+    const tabTxt = sg<nseg-1 ? `glue strip ${sg+2} here` : "glue under the start of strip 1";
+    c+=`BT 0.2 0.2 0.2 rg /F1 ${Math.min(7,Math.max(4,Hmm/12)).toFixed(1)} Tf 0 1 -1 0 ${f(left+segW+tab/2+1)} ${f(top-Hmm+2)} Tm (${esc(tabTxt)}) Tj ET\n`;
+    c+=`0 0 0 RG 0.9 w [] 0 d ${f(left)} ${f(top-Hmm)} ${f(segW)} ${f(Hmm)} re S\n`;
+    c+=`0.6 w [4 3] 0 d ${f(left)} ${f(top-BR*rh)} m ${f(left+segW+tab)} ${f(top-BR*rh)} l S [] 0 d\n`;
+    const mark=(a,b,y,lab,flip)=>{ const s0=Math.max(a,x0), s1=Math.min(b,x1); if(s1<=s0) return "";
+      let t=`${acc} RG 2.2 w ${f(left+(s0-x0)*sw)} ${f(y)} m ${f(left+(s1-x0)*sw)} ${f(y)} l S\n`;
+      const ty=lab==="above"?y+1.6:y-4.3; const L=flip?["b","a"]:["a","b"];   // "above"/"below" the line: always the side inside the strip
+      const put=(x,txt)=>{ const xx=Math.min(Math.max(x,left+2.2),left+segW-2.2); return `1 1 1 rg ${f(xx-1.9)} ${f(ty-0.8)} ${f(3.8)} ${f(3.8)} re f BT ${acc} rg /F2 9 Tf 1 0 0 1 ${f(xx-1.05)} ${f(ty)} Tm (${txt}) Tj ET\n`; };
+      if(a>=x0&&a<x1) t+=put(left+(a-x0)*sw+2.4,L[0]);
+      if(b>x0&&b<=x1) t+=put(left+(b-x0)*sw-2.4,L[1]);
+      t+=put(left+((s0+s1)/2-x0)*sw,"A"); return t; };
+    c+=mark(Dx0,Dx0+Lp+2*e,top-BR*rh,"above",false)+mark(Dx0,Dx0+Lp+2*e,top-BR*rh,"below",false)+mark(0,Lp+2*e,top,"below",true)+mark(0,Lp+2*e,top-Hmm,"above",true);
+    c+=`BT 0.1 0.1 0.1 rg /F1 7 Tf 1 0 0 1 ${f(left)} ${f(top+numsH-2.5)} Tm (${esc("Strip "+(sg+1)+" of "+nseg)}) Tj ET\n`;
+    c+=`BT 0.33 0.33 0.33 rg /F1 6 Tf `; for(let x=Math.ceil(x0/W)*W;x<x1;x+=W) if(x>x0+6) c+=`1 0 0 1 ${f(left+(x-x0)*sw)} ${f(top+numsH-2.5)} Tm (${P-x}) Tj `; c+=`ET\n`;
+    slot++;
+  }
+  streams.push(c);
+  const pdf=assemblePDF(streams.map(st=>({c:st,pw,ph})),pw,ph);
+  return {pdf, pages:streams.length, strips:nseg, scaled, sw};
+}
+// Downloads: inside claude.ai the page uses Claude's download prompt; anywhere else
+// (GitHub Pages, a file opened from disk) it falls back to an ordinary browser download.
+const MIME={pdf:"application/pdf",svg:"image/svg+xml",zip:"application/zip",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",tex:"application/x-tex",json:"application/json",txt:"text/plain",png:"image/png"};
+const browserDL={ async save({filename,data}){
+  const ext=(filename.split(".").pop()||"").toLowerCase(), type=MIME[ext]||"application/octet-stream";
+  const blob = data instanceof Blob ? data : new Blob([data],{type});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=filename; a.rel="noopener"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  return {status:"saved"}; } };
+let DL=browserDL;
+(async()=>{ try{ if(window.claude && window.claude.use){ const d=await window.claude.use("downloads"); if(d) DL=d; } }catch(e){} })();
+async function pmSave(name,data,extra){
+  if(!DL){ $("pmMsg").textContent="Downloads aren’t available in this view."; return; }
+  try{ await DL.save({filename:name,data}); $("pmMsg").textContent="Saved "+name+"."+(extra||""); }
+  catch(e){ const c=e&&e.code; $("pmMsg").textContent = c==="declined"?"Download canceled.":c==="rate_limited"?"A download prompt is already open.":"Couldn’t save the file here."; }
+}
+$("pmFit").onclick=()=>{ const keep=$("pmW").value; let lo=0.3, hi=8;
+  for(let i=0;i<22;i++){ const mid=(lo+hi)/2; $("pmW").value=mid; const r=pmPDF(true); if(r&&r.pages<=1) lo=mid; else hi=mid; }
+  const v=Math.floor(lo*20)/20; $("pmW").value=v>=0.3?v:keep;
+  const r=pmPDF(true); $("pmMsg").textContent = r.pages<=1 ? `Stitch width set to ${v} mm: all ${r.strips} strips fit on one ${r.land?"landscape":"portrait"} page.` : "The band can’t fit on one page at a usable size."; };
+$("pmSVG").onclick=()=>pmSave("horseman-cowl-paper-model.svg",pmSVG());
+// LaTeX (TikZ) version of the paper model: same strips, page size and page breaks as the PDF, editable text
+function pmTEX(){
+  const m=pmModel(), {BR,P,Lp,Dx0,rows}=m, e=B.e, H=2*BR, L=pmPDF(true);
+  const {per,sw,first,next}=L, land=L.land, nseg=L.strips, paper=$("pmPaper").value==="a4"?"a4paper":"letterpaper";
+  const hx=v=>(v||"").replace("#","").toUpperCase();
+  const mc=hx(css("--mc")||"#ece2cc"), cc=hx(css("--cc")||"#28344a");
+  const num=v=>String(+v.toFixed(3)), tx=t=>t.replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/strip (\d)/g,"strip~$1");
+  const cap=t=>t[0].toUpperCase()+t.slice(1);
+  const items=["Cut each strip on its solid outline. Fold on the dashed line with the printed sides out, and glue the blank sides together.",
+    "Glue strip 2 onto the gray tab of strip 1, and so on in order.",
+    cap(twistText().paper)+"."].map(tx);
+  items.push("The \\textcolor{rust}{orange lines} are the two edges to join; their labels a, A, b are printed inside the strip, on both faces.");
+  if(pmLockText()) items.push(tx(pmLockText().trim()));
+  items.push("Bring edge A on the fold against edge A on the open side, turning that stretch over: a to a, b to b. Tape them together.");
+  const o=[];
+  o.push(`% Horseman cowl paper model: ${P} stitch pairs, ${BR} rounds, ${nseg} strips
+% Made by the Horseman Cowl Designer. Compile with pdflatex.
+% \\stitchwidth sets the size of one stitch pair; each strip is up to ${per} pairs long,
+% so going much bigger than ${num(sw)} mm makes the strips run off the page.
+\\documentclass[10pt]{article}
+\\usepackage[${paper}${land?",landscape":""},margin=12mm]{geometry}
+\\usepackage[T1]{fontenc}
+\\usepackage{mathpazo}
+\\usepackage[scaled=0.92]{helvet}
+\\usepackage{xcolor,tikz}
+
+% ---------- colors ----------
+\\definecolor{cream}{HTML}{${mc}}   % LC, the light yarn
+\\definecolor{navy}{HTML}{${cc}}    % DC, the dark yarn
+\\definecolor{rust}{HTML}{B4552D}    % the edges to join and their labels
+\\colorlet{tabgray}{black!7}
+
+\\newlength{\\stitchwidth}\\setlength{\\stitchwidth}{${num(sw)}mm}   % one stitch pair
+\\pagestyle{empty}\\setlength{\\parindent}{0pt}
+
+% one strip: x counts stitch pairs from the strip's left end, y counts rows down
+\\tikzset{strip/.style={x=\\stitchwidth,y=-0.714\\stitchwidth,line join=round}}
+% a label a, A or b on a small white patch, so it reads on dark stitches too
+\\newcommand{\\lab}[2]{\\node[fill=white,rounded corners=0.6pt,inner sep=0.9pt,text=rust,font=\\sffamily\\bfseries\\footnotesize] at (#1) {#2};}
+% the gray glue tab at the right end of each strip
+\\newcommand{\\gluetab}[3]{% #1 = strip length in pairs, #2 = rows, #3 = text
+  \\filldraw[fill=tabgray,draw=black,line width=0.4pt] (#1,0) rectangle ++(8mm,#2);
+  \\node[rotate=-90,font=\\sffamily\\tiny,text=black!75] at ($(#1,#2*3/4)+(4mm,0)$) {#3};}
+\\usetikzlibrary{calc}
+
+\\begin{document}
+{\\large\\sffamily Horseman cowl paper model}\\par\\smallskip
+{\\footnotesize
+\\begin{itemize}\\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}
+${items.map(t=>"  \\item "+t).join("\n")}
+\\end{itemize}}
+\\vspace{3mm}
+`);
+  let slot=0, cap1=first;
+  for(let k=0;k<nseg;k++){
+    if(slot>=cap1){ o.push("\\newpage"); slot=0; cap1=next; }
+    const x0=k*per, x1=Math.min(P,x0+per), w=x1-x0;
+    o.push(`% ---------------- strip ${k+1}: pairs ${P-x0} down to ${P-x1+1} ----------------`);
+    o.push("\\begin{tikzpicture}[strip]");
+    o.push(`  \\node[anchor=south west,inner sep=0pt,font=\\sffamily\\scriptsize] at (0,-1.4) {Strip ${k+1} of ${nseg}};`);
+    for(let x=Math.ceil(x0/W)*W;x<x1;x+=W) if(x>x0+6) o.push(`  \\node[anchor=south west,inner sep=0pt,font=\\sffamily\\tiny,text=black!65] at (${x-x0},-1.4) {${P-x}};`);
+    o.push(`  \\fill[navy] (0,0) rectangle (${w},${H});`);
+    rows.forEach((row,r)=>{ const lt=pmRuns(row,x0,x1).filter(q=>q[2]);
+      if(lt.length) o.push("  \\fill[cream] "+lt.map(([a,b])=>`(${a-x0},${num(r-0.04)}) rectangle (${b-x0},${num(r+1.04)})`).join(" ")+";"); });
+    o.push(`  \\gluetab{${w}}{${H}}{${k<nseg-1?`glue strip ${k+2} here`:"glue under the start of strip 1"}}`);
+    o.push(`  \\draw[line width=0.8pt] (0,0) rectangle (${w},${H});`);
+    o.push(`  \\draw[line width=0.5pt,dash pattern=on 4pt off 3pt] (0,${BR}) -- ($(${w},${BR})+(8mm,0)$);   % fold line`);
+    const mark=(a,b,y,side,flip)=>{ const s0=Math.max(a,x0), s1=Math.min(b,x1); if(s1<=s0) return;
+      o.push(`  \\draw[rust,line width=1.8pt] (${s0-x0},${y}) -- (${s1-x0},${y});`);
+      const dy=side==="above"?-0.95:0.95, [La,Lb]=flip?["b","a"]:["a","b"];
+      if(a>=x0&&a<x1) o.push(`  \\lab{${num(a-x0+1)},${num(y+dy)}}{${La}}`);
+      if(b>x0&&b<=x1) o.push(`  \\lab{${num(b-x0-1)},${num(y+dy)}}{${Lb}}`);
+      o.push(`  \\lab{${num((s0+s1)/2-x0)},${num(y+dy)}}{A}`); };
+    mark(0,Lp+2*e,0,"below",true); mark(0,Lp+2*e,H,"above",true);
+    mark(Dx0,Dx0+Lp+2*e,BR,"above",false); mark(Dx0,Dx0+Lp+2*e,BR,"below",false);
+    o.push("\\end{tikzpicture}\\par\\vspace{5mm}");
+    slot++;
+  }
+  o.push("\\end{document}");
+  return o.join("\n")+"\n";
+}
+$("pmTEX").onclick=()=>pmSave("horseman-cowl-paper-model-latex.zip",new Blob([zipStore([{name:"horseman-cowl-paper-model.tex",data:new TextEncoder().encode(pmTEX())}])])," Unzip it and compile the .tex file with pdflatex.");   // .tex itself is not an allowed download type, so it goes in a zip
+
+$("pmPDF").onclick=()=>{ const r=pmPDF(); pmSave("horseman-cowl-paper-model.pdf",r.pdf,` ${r.strips} strips on ${r.pages} page${r.pages>1?"s":""}`+(r.scaled?`; stitches shrunk to ${r.sw.toFixed(2)} mm so the band fits the page height.`:".")); };
+
+
+
+/* ---------- pictures for the pattern files ---------- */
+function flatCanvas(src,maxW,bg="#ffffff"){            // copy onto an opaque background, scaled down if wide
+  const sc=Math.min(1,maxW/src.width), cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(src.width*sc)); cv.height=Math.max(1,Math.round(src.height*sc));
+  const g=cv.getContext("2d"); g.fillStyle=bg; g.fillRect(0,0,cv.width,cv.height); g.imageSmoothingEnabled=sc<1; g.drawImage(src,0,0,cv.width,cv.height); return cv; }
+function jpegBin(cv){ const b64=cv.toDataURL("image/jpeg",0.92).split(",")[1], raw=atob(b64); return raw; }   // a byte string
+/* Band and middle pictures are described once as a "spec" (rectangles, lines, text in stitch units)
+   and drawn either as vector PDF or as a sharp high-resolution canvas. */
+function blendHex(hx,a){ const c=hexRGB(hx); return c.map(v=>v*a+(1-a)); }   // color faded onto white
+function bandSpec(){
+  const {BR,P,FD:F,Lp,Dx0,e}=B, GP=graftPairs(), E2=2*e, sh=0.714, fs=Math.max(2.4,P/70), pad=fs*2.2;
+  const mc=hexRGB(css("--mc")||"#ece2cc"), cc=hexRGB(css("--cc")||"#28344a"), acc=hexRGB(css("--accent")||"#b4552d"), mu=[0.36,0.39,0.46];
+  const rects=[]; for(let j=0;j<BR;j++){ let a=0; for(let x=1;x<=P;x++) if(x===P||F[j*P+x]!==F[j*P+a]){ rects.push([a,pad+j*sh,x-a,sh,F[j*P+a]?mc:cc]); a=x; } }
+  const lw=Math.max(0.3,P/400);
+  return {w:P, h:BR*sh+2*pad, rects,
+    lines:[[Dx0,pad+BR*sh+lw,Dx0+Lp+E2,pad+BR*sh+lw,acc,lw*2,[lw*4,lw*2.5]],[0,pad-lw,Lp+E2,pad-lw,acc,lw*2,[lw*4,lw*2.5]]],
+    texts:[[Dx0,pad+BR*sh+fs*1.5,`pairs ${GP.Ltext}: graft edge (from the cast-on)`,"l",fs,mu],
+           [0,pad-fs*0.8,`pairs ${GP.Dlo}–${GP.Dhi}: graft edge (live, end of the last round)`,"l",fs,mu],
+           [P,pad+BR*sh+fs*1.5,"pair 1","r",fs,mu]]};
+}
+function asmSpec(){
+  const {BR,Lp,asm,e}=B, ext=W+e, cols=Lp+2*ext, sh=0.714;
+  const mcH=css("--mc")||"#ece2cc", ccH=css("--cc")||"#28344a", acc=hexRGB(css("--accent")||"#b4552d");
+  const C={1:hexRGB(mcH),0:hexRGB(ccH),3:blendHex(mcH,0.35),2:blendHex(ccH,0.35)};
+  const rects=[]; for(let q=0;q<2*BR;q++){ const key=i=>{ const X=i-ext; return ((X>=-e&&X<Lp+e)?0:2)+(asm(q,X)?1:0); };
+    let a=0, ka=key(0); for(let i=1;i<=cols;i++){ const k=i<cols?key(i):-1; if(k!==ka){ rects.push([a,q*sh,i-a,sh,C[ka]]); a=i; ka=k; } } }
+  const lw=Math.max(0.3,cols/300);
+  return {w:cols, h:2*BR*sh, rects, lines:[[ext-e,BR*sh,ext+Lp+e,BR*sh,acc,lw*2,[lw*4,lw*2.5]]], texts:[]};
+}
+function specOps(sp,x0,ytop,k){       // PDF operators; x0,ytop in mm (PDF y grows upward), k = mm per unit
+  const MM=72/25.4, f=n=>(n*MM).toFixed(2), X=u=>x0+u*k, Y=v=>ytop-v*k; let c="", cur="";
+  for(const [x,y,w,h,col] of sp.rects){ const cs=col.map(v=>v.toFixed(3)).join(" ")+" rg\n"; if(cs!==cur){ c+=cs; cur=cs; }
+    c+=`${f(X(x))} ${f(Y(y+h))} ${f(w*k+0.03)} ${f(h*k+0.03)} re f\n`; }
+  for(const [a,b,cc,d,col,lw,dash] of sp.lines) c+=`${col.map(v=>v.toFixed(3)).join(" ")} RG ${f(lw*k)} w [${dash.map(v=>f(v*k)).join(" ")}] 0 d ${f(X(a))} ${f(Y(b))} m ${f(X(cc))} ${f(Y(d))} l S [] 0 d\n`;
+  for(const [x,y,t,al,fs,col] of sp.texts){ const size=fs*k*MM, tw=t.length*size*0.5/MM; const xx=al==="r"?X(x)-tw:al==="c"?X(x)-tw/2:X(x);
+    c+=`BT /F1 ${size.toFixed(2)} Tf ${col.map(v=>v.toFixed(3)).join(" ")} rg 1 0 0 1 ${f(xx)} ${f(Y(y))} Tm (${pdfText(t)}) Tj ET\n`; }
+  return c;
+}
+function specCanvas(sp,targetW=3000){  // sharp raster: whole pixels per stitch, no smoothing
+  const k=Math.max(4,Math.ceil(targetW/sp.w)), cv=document.createElement("canvas"); cv.width=Math.round(sp.w*k); cv.height=Math.round(sp.h*k);
+  const g=cv.getContext("2d"), rgb=c=>`rgb(${c.map(v=>Math.round(v*255)).join(",")})`; g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height);
+  for(const [x,y,w,h,col] of sp.rects){ g.fillStyle=rgb(col); const x0=Math.round(x*k), y0=Math.round(y*k); g.fillRect(x0,y0,Math.round((x+w)*k)-x0,Math.round((y+h)*k)-y0); }
+  for(const [a,b,cc,d,col,lw,dash] of sp.lines){ g.strokeStyle=rgb(col); g.lineWidth=lw*k; g.setLineDash(dash.map(v=>v*k)); g.beginPath(); g.moveTo(a*k,b*k); g.lineTo(cc*k,d*k); g.stroke(); g.setLineDash([]); }
+  for(const [x,y,t,al,fs,col] of sp.texts){ g.fillStyle=rgb(col); g.font=`${fs*k}px Helvetica, Arial, sans-serif`; g.textAlign=al==="r"?"right":al==="c"?"center":"left"; g.fillText(t,x*k,y*k); }
+  return cv;
+}
+function patternPictures(){
+  const out=[];
+  if(V3.ready){ const r=V3.r, pr=r.getPixelRatio(); let cv;
+    try{ r.setPixelRatio(Math.max(3,pr)); v3Render(); cv=flatCanvas(r.domElement,2400,"#eeece6"); } finally { r.setPixelRatio(pr); v3Render(); }
+    out.push({title:"The finished shape", note:"Outside face light motifs, inside face dark; each loop is a U-turn with a half turn; the dashed line is the graft.", cv}); }
+  const bs=bandSpec(), as=asmSpec();
+  out.push({title:"The band, opened out", note:$("band").getAttribute("aria-label")||"", spec:bs, cv:specCanvas(bs)});
+  out.push({title:"The middle, joined", note:"Top: the upper pass, outside face up. Bottom: the lower pass, turned over. Dashed: the graft.", spec:as, cv:specCanvas(as)});
+  return out;
+}
+const byteArray=str=>{ const u=new Uint8Array(str.length); for(let i=0;i<str.length;i++) u[i]=str.charCodeAt(i)&255; return u; };
+
+/* ---------- printable pattern PDF: instructions + charts ---------- */
+const WIN={"°":"\\260","−":"-","–":"\\226","—":"\\227","’":"\\222","‘":"\\221","“":"\\223","”":"\\224","×":"\\327","·":"\\267","…":"\\205","é":"\\351"};
+function pdfText(t){ let o=""; for(const ch of t){ if(WIN[ch]) o+=WIN[ch]; else if(ch==="("||ch===")"||ch==="\\") o+="\\"+ch; else if(ch.charCodeAt(0)<128) o+=ch; else o+="?"; } return o; }
+function wrapText(t,size,width){ const per=Math.max(10,Math.floor(width/(size*0.5))), words=t.split(/\s+/), lines=[]; let cur="";
+  for(const w of words){ if((cur+" "+w).trim().length>per){ if(cur) lines.push(cur); cur=w; } else cur=(cur+" "+w).trim(); } if(cur) lines.push(cur); return lines; }
+function assemblePDF(streams,pw,ph){
+  const MM=72/25.4, f=n=>(n*MM).toFixed(2), objs=[]; const add=x=>{objs.push(x); return objs.length;};
+  const cat=add(""), pages=add(""), font=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"), bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids=[]; for(const it of streams){ const st=typeof it==="string"?it:it.c, PW=typeof it==="string"?pw:it.pw, PH=typeof it==="string"?ph:it.ph, imgs=(typeof it==="string"?null:it.images)||[];
+    const xo=imgs.map(im=>`/${im.name} ${add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bin.length} >>\nstream\n${im.bin}\nendstream`)} 0 R`).join(" ");
+    const cs=add(`<< /Length ${st.length} >>\nstream\n${st}endstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${f(PW)} ${f(PH)}] /Resources << /Font << /F1 ${font} 0 R /F2 ${bold} 0 R >>${xo?` /XObject << ${xo} >>`:""} >> /Contents ${cs} 0 R >>`)); }
+  objs[cat-1]=`<< /Type /Catalog /Pages ${pages} 0 R >>`; objs[pages-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`;
+  let out="%PDF-1.4\n"; const offs=[]; objs.forEach((o,i)=>{ offs.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xr=out.length; out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("");
+  return out+`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+}
+function patternPDF(){
+  const a4=$("pmPaper").value==="a4", pw=a4?210:215.9, ph=a4?297:279.4, M=16, MM=72/25.4, f=n=>(n*MM).toFixed(2), tw=pw-2*M;
+  const [mr,mg,mb]=hexRGB(css("--mc")||"#ece2cc"), [cr,cg,cb]=hexRGB(css("--cc")||"#28344a");
+  const streams=[]; let c="", y=ph-M;
+  const newPage=()=>{ if(c) streams.push(c); c=""; y=ph-M; };
+  const line=(t,size=10,font="F1",indent=0,gap=1.45)=>{ if(y<M+size*0.4){ newPage(); } c+=`BT /${font} ${size} Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M+indent)} ${f(y-size*0.3528)} Tm (${pdfText(t)}) Tj ET\n`; y-=size*0.3528*gap; };
+  const para=(t,size=10,indent=0)=>{ for(const l of wrapText(t,size*0.3528,tw-indent)) line(l,size,"F1",indent); y-=1.5; };
+  // cover: title, facts, settings, steps
+  line("Horseman cowl pattern",20,"F2",0,1.6); y-=2;
+  const facts=[...document.querySelectorAll("#facts div")].map(d=>d.querySelector("b").textContent+"  "+d.querySelector("span").textContent);
+  for(const t of facts) line(t,10);
+  y-=2;
+  const set=[`Repeat: ${W} pairs wide, ${H} rows tall (domain ${W/2} × ${H}).`, `Band: ${B.periods} glide period${B.periods>1?"s":""} wide (${B.BR} rounds); ${B.loopB} motifs per loop, ${B.panB} in the middle${B.e?`, middle extended by ${B.e} pairs each side`:""}.`, `Detail in the middle: ${$("inPanelRule").selectedOptions[0].textContent}. Chart layout: ${$("inLayout").selectedOptions[0].textContent}.`];
+  for(const t of set) para(t,9.5);
+  y-=3; line("Instructions",13,"F2",0,1.7);
+  [...document.querySelectorAll("#steps li")].forEach((li,i)=>{ const lines=wrapText(li.textContent.trim(),10*0.3528,tw-7);
+    lines.forEach((l,k)=>{ if(k===0){ if(y<M+6) newPage(); c+=`BT /F2 10 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M)} ${f(y-3.5)} Tm (${i+1}.) Tj ET\n`; } line(l,10,"F1",7); }); y-=2; });
+  y-=2; para($("seq").textContent,9.5);
+  para("Key: light squares are LC, dark squares are DC, shown on the outside face. Read every round right to left, round 1 at the bottom. Heavy lines mark each repeat of the motif across and each glide period up."+(CHARTS.some(c=>c.G)?" "+CHARTS.find(c=>c.G).gNote.replace(/\(pairs [^)]*\)/,"")+"":""),9);
+  newPage();
+  { const pics=patternPictures(), imgs=[]; let pc=`BT /F2 14 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M)} ${f(ph-M-5)} Tm (${pdfText("Pictures")}) Tj ET\n`;
+    let yy=ph-M-12; const avail=ph-2*M-12-pics.length*11;
+    const scaleH=pics.reduce((n,p)=>n+tw*p.cv.height/p.cv.width,0), k=Math.min(1,avail/scaleH);
+    pics.forEach((p,i)=>{ const wmm=tw*k, hmm=wmm*p.cv.height/p.cv.width, name="Im"+(i+1);
+      pc+=`BT /F2 10 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M)} ${f(yy-4)} Tm (${pdfText(p.title)}) Tj ET\n`;
+      if(p.spec) pc+=specOps(p.spec,M,yy-6,wmm/p.spec.w);
+      else { pc+=`q ${f(wmm)} 0 0 ${f(hmm)} ${f(M)} ${f(yy-6-hmm)} cm /${name} Do Q\n`; imgs.push({name,w:p.cv.width,h:p.cv.height,bin:jpegBin(p.cv)}); }
+      yy-=hmm+11; });
+    streams.push({c:pc,pw,ph,images:imgs}); }
+  // all charts on one page: try portrait and landscape, pick the larger squares.
+  // Each chart's slot is as wide as its chart or its caption, whichever is wider, so captions never run into each other.
+  const captionW=(ch,cell)=>{ const ts=Math.max(6,Math.min(10,cell*3)), ps=Math.max(5,Math.min(7.5,cell*2.2)), PT=0.3528;
+    return Math.max(("Chart "+ch.k+" · "+(ch.role||"")).length*ts*0.58*PT, ("Pairs "+ch.pairs).length*ps*0.53*PT)+2; };
+  const head=12, foot=7, gap=6, side=9;   // mm: title above each chart, numbers below, gaps, row numbers at right
+  for(const [SET,SETTITLE] of [[styledSet(CHARTS),"Charts"+(chartStyle()==="trad"?"":", first stitch of each pair")],[styledSet(invCharts()),"Charts, colors swapped"+(chartStyle()==="trad"?"":", first stitch of each pair")]]){
+    const pack=(PW,PH,cell)=>{ const maxW=PW-2*M; let x=0, y=0, rowH=0; const pos=[];
+      for(const ch of SET){ const w=Math.max(ch.D[0].length*cell+side, Math.min(maxW,captionW(ch,cell))), hgt=ch.D.length*cell*ROWR+gExtra(ch,cell)+head+foot;
+        if(x>0 && x+w>maxW){ x=0; y+=rowH+gap; rowH=0; }
+        if(w>maxW) return null; pos.push([x,y]); x+=w+gap; rowH=Math.max(rowH,hgt); }
+      return (y+rowH<=PH-2*M-10)?pos:null; };
+    let best=null;
+    for(const [PW,PH] of [[pw,ph],[ph,pw]]){ let lo=0.5, hi=8;
+      for(let it=0;it<40;it++){ const mid=(lo+hi)/2; if(pack(PW,PH,mid)) lo=mid; else hi=mid; }
+      if(pack(PW,PH,lo) && (!best||lo>best.cell)) best={PW,PH,cell:lo,pos:pack(PW,PH,lo)}; }
+    { const {PW,PH,cell,pos}=best; const f2=f;
+      c+=`BT /F2 14 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f2(M)} ${f2(PH-M-5)} Tm (${pdfText(SETTITLE)}) Tj ET\n`;
+      const fs=Math.max(4,Math.min(8,cell*2.2));
+      SET.forEach((ch,i)=>{ c+=chartOps(ch,M+pos[i][0],PH-M-10-pos[i][1]-head,cell); });
+      wrapText((styleText()?styleText()+" ":"")+"Light = LC, dark = DC, outside face. Read every round right to left, round 1 at the bottom. Heavy lines mark each repeat of the motif across and each glide period up. Repeat charts: pair k uses column ((k − 1) mod "+W+") + 1. Wide charts: pair numbers along the bottom."+(CHARTS.some(c=>c.G)?` Row G on ${(g=>g.length>1?"charts "+g.slice(0,-1).join(", ")+" and "+g[g.length-1]:"chart "+g[0])(CHARTS.filter(c=>c.G).map(c=>c.k))} is the graft row, made by the graft and not knitted. The separate row above it, marked 1, is round 1 of the upper pass: the stitches the lower pass is grafted into, as seen from that side.`:""),7.5*0.3528,PW-2*M).forEach((l,i)=>{
+        c+=`BT /F1 7.5 Tf 0.35 0.35 0.4 rg 1 0 0 1 ${f2(M)} ${f2(M-2-i*3.4)} Tm (${pdfText(l)}) Tj ET\n`; });
+      streams.push({c,pw:PW,ph:PH}); c=""; }
+  }
+  { // stitch charts: each chart as knit and purl cells, as many per page as fit
+    for(const [SET,SETTITLE] of xpPatternSets()){ let pc="", yy=ph-M; const head=()=>{ pc+=`BT /F2 14 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M)} ${f(yy-5)} Tm (${pdfText(SETTITLE)}) Tj ET\n`; yy-=10;
+        for(const l of wrapText(xpKeyText(),7.5*0.3528,tw)){ pc+=`BT /F1 7.5 Tf 0.35 0.35 0.4 rg 1 0 0 1 ${f(M)} ${f(yy-2.6)} Tm (${pdfText(l)}) Tj ET\n`; yy-=3.4; } yy-=3; };
+      head();
+      for(const ch of SET){ const sp=xpSpec(ch,xpRows(ch)), cap=[`Chart ${ch.k} · ${ch.role||""}`,`Pairs ${ch.pairs||""}${xpStartNote(ch)}`];
+        const capL=wrapText(cap[1],7.5*0.3528,tw); let k=Math.min(4.2,tw/sp.w); const capH=6+capL.length*3.4+2;
+        const maxH=ph-2*M-capH-14; if(sp.h*k>maxH) k=maxH/sp.h;
+        if(yy-capH-sp.h*k<M){ streams.push({c:pc,pw,ph}); pc=""; yy=ph-M; head(); }
+        pc+=`BT /F2 10 Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f(M)} ${f(yy-4)} Tm (${pdfText(cap[0])}) Tj ET\n`; yy-=6;
+        for(const l of capL){ pc+=`BT /F1 7.5 Tf 0.35 0.35 0.4 rg 1 0 0 1 ${f(M)} ${f(yy-2.6)} Tm (${pdfText(l)}) Tj ET\n`; yy-=3.4; } yy-=2;
+        pc+=specOps(sp,M,yy,k); yy-=sp.h*k+7; }
+      streams.push({c:pc,pw,ph}); } }
+  return assemblePDF(streams,pw,ph);
+}
+/* Heavy chart lines mark the motif's own units: every repeat (2Q pairs, counted in pair numbers) and every glide period (P rounds). */
+function chartNum(ch,k){ return ch.pairAt?ch.pairAt(k):ch.D[0].length-k; }
+function heavyV(ch,k){ const Cn=ch.D[0].length, RW=repW(); return (k<Cn&&chartNum(ch,k)%RW===0)||(k>0&&(chartNum(ch,k-1)-1)%RW===0); }
+const heavyH=(R,r)=>(R-r)%(H/2)===0;
+const CHART_AXES=false;   // set true to draw the dashed glide axes on the charts again
+const ROWR=0.714;   // chart rows are this many stitch widths tall, as in the designer's pictures (5 pairs × 7 rounds per inch)
+const gExtra=(ch,cell)=>ch.G?cell*ROWR*1.6:0;   // height of the G row and its gap
+function chartOps(ch,gx,gy,cell,withTitle=true){
+  const MM=72/25.4, f2=n=>(n*MM).toFixed(2), D=ch.D, R=D.length, Cn=D[0].length, fs=Math.max(4,Math.min(8,cell*2.2));
+  const [mr,mg,mb]=hexRGB(css("--mc")||"#ece2cc"), [cr,cg,cb]=hexRGB(css("--cc")||"#28344a"); let c="";
+  const gTop=gy, rh=cell*ROWR; gy-=gExtra(ch,cell);
+      if(withTitle){ c+=`BT /F2 ${Math.max(6,Math.min(10,cell*3)).toFixed(1)} Tf 0.12 0.12 0.14 rg 1 0 0 1 ${f2(gx)} ${f2(gTop+6.5)} Tm (${pdfText("Chart "+ch.k+" · "+(ch.role||""))}) Tj ET\n`;
+      c+=`BT /F1 ${Math.max(5,Math.min(7.5,cell*2.2)).toFixed(1)} Tf 0.35 0.35 0.4 rg 1 0 0 1 ${f2(gx)} ${f2(gTop+2.2)} Tm (${pdfText("Pairs "+ch.pairs)}) Tj ET\n`; }
+      for(let r=0;r<R;r++){ let cur=-1;
+        for(let k=0;k<Cn;k++){ const v=D[r][k]; if(v!==cur){ c+= v?`${mr.toFixed(3)} ${mg.toFixed(3)} ${mb.toFixed(3)} rg\n`:`${cr.toFixed(3)} ${cg.toFixed(3)} ${cb.toFixed(3)} rg\n`; cur=v; }
+          c+=`${f2(gx+k*cell)} ${f2(gy-(r+1)*rh)} ${f2(cell+0.02)} ${f2(rh+0.02)} re f\n`; } }
+      if(ch.PM){ for(let r=0;r<R;r++) for(let k=0;k<Cn;k++) if(ch.PM[r][k]){ const bw=cell*0.56, bh=Math.max(0.12,rh*0.14);
+          c+=(D[r][k]?"0.12 0.12 0.14 rg\n":`${mr.toFixed(3)} ${mg.toFixed(3)} ${mb.toFixed(3)} rg\n`)+`${f2(gx+k*cell+(cell-bw)/2)} ${f2(gy-(r+1)*rh+(rh-bh)/2)} ${f2(bw)} ${f2(bh)} re f\n`; } }
+      c+=`0.55 0.55 0.6 RG ${cell>2?0.2:0.1} w\n`; for(let k=0;k<=Cn;k++) c+=`${f2(gx+k*cell)} ${f2(gy)} m ${f2(gx+k*cell)} ${f2(gy-R*rh)} l S\n`; for(let r=0;r<=R;r++) c+=`${f2(gx)} ${f2(gy-r*rh)} m ${f2(gx+Cn*cell)} ${f2(gy-r*rh)} l S\n`;
+      c+=`0.1 0.1 0.12 RG 0.6 w\n`; for(let k=0;k<=Cn;k++) if(heavyV(ch,k)) c+=`${f2(gx+k*cell)} ${f2(gy)} m ${f2(gx+k*cell)} ${f2(gy-R*rh)} l S\n`; for(let r=0;r<=R;r++) if(heavyH(R,r)) c+=`${f2(gx)} ${f2(gy-r*rh)} m ${f2(gx+Cn*cell)} ${f2(gy-r*rh)} l S\n`;
+      c+=`0.706 0.333 0.176 RG 0.9 w [2.5 1.8] 0 d\n`; for(let t=0;CHART_AXES&&t<=2*Cn;t++) if(md(2*(ch.x0||0)+t-GA,W)===0){ const k=t/2; c+=`${f2(gx+k*cell)} ${f2(gy+1)} m ${f2(gx+k*cell)} ${f2(gy-R*rh-1)} l S\n`; } c+=`[] 0 d\n`;
+      c+=`BT /F1 ${fs.toFixed(1)} Tf 0.3 0.3 0.35 rg `;
+      for(let r=0;r<R;r++){ const n=R-r; if(n===R&&ch.G) continue; if(n===1||n%(H/2)===0||n===R) c+=`1 0 0 1 ${f2(gx+Cn*cell+1)} ${f2(gy-(r+1)*rh+rh*0.15)} Tm (${n}) Tj `; }
+      for(let k=0;k<Cn;k++){ const n=ch.pairAt?ch.pairAt(k):Cn-k; if(k===0||k===Cn-1||(n%repW()===0&&k>1&&k<Cn-2)) c+=`1 0 0 1 ${f2(gx+k*cell)} ${f2(gy-R*rh-3.2)} Tm (${n}) Tj `; }
+      c+=`ET\n`;
+      if(ch.G){ const G=ch.G, cs=G.map((v,k)=>v===null?null:k).filter(k=>k!==null);
+        for(const k of cs){ c+= G[k]?`${mr.toFixed(3)} ${mg.toFixed(3)} ${mb.toFixed(3)} rg\n`:`${cr.toFixed(3)} ${cg.toFixed(3)} ${cb.toFixed(3)} rg\n`; c+=`${f2(gx+k*cell)} ${f2(gTop-rh)} ${f2(cell+0.02)} ${f2(rh+0.02)} re f\n`; }
+        if(ch.PG) for(const k of cs) if(ch.PG[k]){ const bw=cell*0.56, bh=Math.max(0.12,rh*0.14); c+=(G[k]?"0.12 0.12 0.14 rg\n":`${mr.toFixed(3)} ${mg.toFixed(3)} ${mb.toFixed(3)} rg\n`)+`${f2(gx+k*cell+(cell-bw)/2)} ${f2(gTop-rh+(rh-bh)/2)} ${f2(bw)} ${f2(bh)} re f\n`; }
+        c+=`0.55 0.55 0.6 RG ${cell>2?0.2:0.1} w\n`; for(const k of cs) c+=`${f2(gx+k*cell)} ${f2(gTop-rh)} ${f2(cell)} ${f2(rh)} re S\n`;
+        c+=`0.706 0.333 0.176 RG 0.8 w ${f2(gx+cs[0]*cell-0.3)} ${f2(gTop-rh-0.3)} ${f2((cs[cs.length-1]-cs[0]+1)*cell+0.6)} ${f2(rh+0.6)} re S\n`;
+        c+=`BT /F2 ${fs.toFixed(1)} Tf 0.706 0.333 0.176 rg 1 0 0 1 ${f2(gx+Cn*cell+1)} ${f2(gTop-rh+rh*0.15)} Tm (1) Tj 1 0 0 1 ${f2(gx+Cn*cell+1)} ${f2(gy-rh+rh*0.15)} Tm (G) Tj ET\n`; }
+      return c;
+}
+async function patSave(){ const msg=$("patMsg"); const setM=t=>{ msg.textContent=t; $("msg").textContent=t; };
+  if(!DL){ setM("Downloads aren’t available in this view."); return; }
+  try{ await DL.save({filename:"horseman-cowl-pattern.pdf", data:byteArray(patternPDF())}); setM("Saved horseman-cowl-pattern.pdf. Open it and print."); }
+  catch(e){ setM(e&&e.code==="declined"?"Download canceled.":"Couldn’t save the file here."); } }
+$("patPDF").onclick=patSave; $("patPDF2").onclick=patSave;
+
+
+/* ---------- pattern as a Word document (.docx): text + chart pictures ---------- */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){            // files: [{name, data:Uint8Array}] → Uint8Array, stored (no compression)
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=(a,v)=>{a.push(v&255,(v>>>8)&255);}, u32=(a,v)=>{a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255);};
+  for(const f of files){ const nm=enc.encode(f.name), crc=crc32(f.data), h=[];
+    u32(h,0x04034b50); u16(h,20); u16(h,0); u16(h,0); u16(h,0); u16(h,0x21); u32(h,crc); u32(h,f.data.length); u32(h,f.data.length); u16(h,nm.length); u16(h,0);
+    parts.push(new Uint8Array(h), nm, f.data);
+    const c=[]; u32(c,0x02014b50); u16(c,20); u16(c,20); u16(c,0); u16(c,0); u16(c,0); u16(c,0x21); u32(c,crc); u32(c,f.data.length); u32(c,f.data.length); u16(c,nm.length); u16(c,0); u16(c,0); u16(c,0); u16(c,0); u32(c,0); u32(c,off);
+    central.push(new Uint8Array(c), nm); off+=h.length+nm.length+f.data.length; }
+  const cdSize=central.reduce((n,a)=>n+a.length,0), e=[]; u32(e,0x06054b50); u16(e,0); u16(e,0); u16(e,files.length); u16(e,files.length); u32(e,cdSize); u32(e,off); u16(e,0);
+  const all=[...parts,...central,new Uint8Array(e)], out=new Uint8Array(all.reduce((n,a)=>n+a.length,0)); let p=0; for(const a of all){ out.set(a,p); p+=a.length; } return out;
+}
+function chartCanvas(ch){
+  const D=ch.D, R=D.length, Cn=D[0].length, s=16, sh=s*ROWR, padL=6, padR=34, gH=ch.G?sh+8:0, padT=8+gH, padB=26;
+  const cv=document.createElement("canvas"); cv.width=padL+Cn*s+padR; cv.height=Math.round(padT+R*sh+padB); const g=cv.getContext("2d");
+  g.fillStyle="#ffffff"; g.fillRect(0,0,cv.width,cv.height);
+  const mc=css("--mc")||"#ece2cc", cc=css("--cc")||"#28344a";
+  for(let r=0;r<R;r++)for(let k=0;k<Cn;k++){ g.fillStyle=D[r][k]?mc:cc; g.fillRect(padL+k*s,padT+r*sh,s,sh+0.5); }
+  const cbar=(x,y,on)=>{ const bw=s*0.56, bh=Math.max(1.5,sh*0.14); g.fillStyle=on?"#1f2430":mc; g.fillRect(x+(s-bw)/2,y+(sh-bh)/2,bw,bh); };
+  if(ch.PM) for(let r=0;r<R;r++)for(let k=0;k<Cn;k++) if(ch.PM[r][k]) cbar(padL+k*s,padT+r*sh,D[r][k]);
+  g.strokeStyle="rgba(120,120,130,0.8)"; g.lineWidth=0.6; g.beginPath();
+  for(let k=0;k<=Cn;k++){ g.moveTo(padL+k*s+0.5,padT); g.lineTo(padL+k*s+0.5,padT+R*sh); } for(let r=0;r<=R;r++){ g.moveTo(padL,padT+r*sh+0.5); g.lineTo(padL+Cn*s,padT+r*sh+0.5); } g.stroke();
+  g.strokeStyle="#1f2430"; g.lineWidth=1.6; g.beginPath();
+  for(let k=0;k<=Cn;k++) if(heavyV(ch,k)){ g.moveTo(padL+k*s,padT); g.lineTo(padL+k*s,padT+R*sh); } for(let r=0;r<=R;r++) if(heavyH(R,r)){ g.moveTo(padL,padT+r*sh); g.lineTo(padL+Cn*s,padT+r*sh); } g.stroke();
+  g.strokeStyle="#b4552d"; g.lineWidth=2.2; g.setLineDash([6,4]); g.beginPath();
+  for(let t=0;CHART_AXES&&t<=2*Cn;t++) if(md(2*(ch.x0||0)+t-GA,W)===0){ const k=t/2; g.moveTo(padL+k*s,padT-4); g.lineTo(padL+k*s,padT+R*sh+4); } g.stroke(); g.setLineDash([]);
+  g.fillStyle="#444"; g.font="11px Helvetica, Arial, sans-serif"; g.textBaseline="middle";
+  for(let r=0;r<R;r++){ const n=R-r; if(n===R&&ch.G) continue; if(n===1||n%(H/2)===0||n===R) g.fillText(String(n),padL+Cn*s+4,padT+r*sh+sh/2); }
+  g.textAlign="center"; g.textBaseline="top";
+  for(let k=0;k<Cn;k++){ const n=ch.pairAt?ch.pairAt(k):Cn-k; if(k===0||k===Cn-1||(n%repW()===0&&k>1&&k<Cn-2)) g.fillText(String(n),padL+k*s+s/2,padT+R*sh+6); }
+  if(ch.G){ const G=ch.G, y=8, cs=G.map((v,k)=>v===null?null:k).filter(k=>k!==null);
+    for(const k of cs){ g.fillStyle=G[k]?mc:cc; g.fillRect(padL+k*s,y,s,sh); if(ch.PG&&ch.PG[k]) cbar(padL+k*s,y,G[k]); g.strokeStyle="rgba(120,120,130,0.8)"; g.lineWidth=0.6; g.strokeRect(padL+k*s+0.5,y+0.5,s,sh); }
+    g.strokeStyle="#b4552d"; g.lineWidth=2; g.strokeRect(padL+cs[0]*s-1,y-1,(cs[cs.length-1]-cs[0]+1)*s+2,sh+2);
+    g.fillStyle="#b4552d"; g.font="bold 11px Helvetica, Arial, sans-serif"; g.textAlign="left"; g.textBaseline="middle"; g.fillText("1",padL+Cn*s+4,y+sh/2); g.fillText("G",padL+Cn*s+4,padT+sh/2); }
+  return cv;
+}
+const canvasPNG=cv=>new Promise(res=>cv.toBlob(b=>b.arrayBuffer().then(a=>res(new Uint8Array(a))),"image/png"));
+async function patternDOCX(){
+  const X=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const run=(t,o={})=>`<w:r><w:rPr>${o.b?"<w:b/>":""}${o.sz?`<w:sz w:val="${o.sz}"/>`:""}${o.c?`<w:color w:val="${o.c}"/>`:""}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+  const para=(runs,o={})=>`<w:p><w:pPr><w:spacing w:after="${o.after??120}"/>${o.ind?`<w:ind w:left="${o.ind}" w:hanging="${o.ind}"/>`:""}${o.keep?"<w:keepNext/>":""}</w:pPr>${runs}</w:p>`;
+  let body="";
+  body+=para(run("Horseman cowl pattern",{b:1,sz:40}),{after:200});
+  for(const d of document.querySelectorAll("#facts div")) body+=para(run(d.querySelector("b").textContent,{b:1})+run("  "+d.querySelector("span").textContent),{after:40});
+  const set=[`Repeat: ${W} pairs wide, ${H} rows tall (P = ${H/2}, Q = ${W/2}).`, `Band: ${B.periods} glide period${B.periods>1?"s":""} wide (${B.BR} rounds); ${B.loopB} motifs per loop, ${B.panB} in the middle${B.e?`, middle extended by ${B.e} pairs each side`:""}.`, `Detail in the middle: ${$("inPanelRule").selectedOptions[0].textContent}. Chart layout: ${$("inLayout").selectedOptions[0].textContent}.`];
+  body+=para("",{after:60}); for(const t of set) body+=para(run(t,{sz:20}),{after:40});
+  body+=para(run("Instructions",{b:1,sz:28}),{after:120,keep:1});
+  [...document.querySelectorAll("#steps li")].forEach((li,i)=>{ const strong=li.querySelector("b"), head=strong?strong.textContent:"", rest=li.textContent.trim().slice(head.length);
+    body+=para(run(`${i+1}.\t`,{b:1})+(head?run(head,{b:1}):"")+run(rest),{ind:360}); });
+  body+=para(run($("seq").textContent,{sz:20}));
+  body+=para(run("Key: light squares are LC, dark squares are DC, shown on the outside face. Read every round right to left, round 1 at the bottom. Heavy lines mark each repeat of the motif across and each glide period up. Repeat charts: pair k uses column ((k − 1) mod "+W+") + 1; wide charts show pair numbers along the bottom.",{sz:18,c:"555555"}));
+  const media=[], rels=[];
+  body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`+para(run("Pictures",{b:1,sz:28}),{keep:1});
+  const pics=patternPictures();
+  for(let i=0;i<pics.length;i++){ const p=pics[i], png=await canvasPNG(p.cv), rid="rIdPic"+(i+1), fn=`picture${i+1}.png`;
+    media.push({name:"word/media/"+fn,data:png}); rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${fn}"/>`);
+    const cx=Math.round(6.5*914400), cy=Math.round(cx*p.cv.height/p.cv.width);
+    body+=para(run(p.title,{b:1,sz:22}),{after:40,keep:1});
+    body+=`<w:p><w:pPr><w:spacing w:after="200"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${100+i}" name="Picture ${i+1}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${100+i}" name="${fn}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  }
+  for(const [SET,SETTITLE,tag,id0] of [[styledSet(CHARTS),"Charts"+(chartStyle()==="trad"?"":", first stitch of each pair"),"",0],[styledSet(invCharts()),"Charts, colors swapped"+(chartStyle()==="trad"?"":", first stitch of each pair"),"s",500]]){
+  body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`+para(run(SETTITLE,{b:1,sz:28}),{keep:1});
+  for(let i=0;i<SET.length;i++){ const ch=SET[i], cv=chartCanvas(ch), png=await canvasPNG(cv), rid="rIdImg"+tag+(i+1), fn=`chart${ch.k}${tag}.png`;
+    media.push({name:"word/media/"+fn,data:png}); rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${fn}"/>`);
+    const maxW=6.5*914400, maxH=7.6*914400, pxE=9525*0.62; let cx=cv.width*pxE, cy=cv.height*pxE; const sc=Math.min(1,maxW/cx,maxH/cy); cx=Math.round(cx*sc); cy=Math.round(cy*sc);
+    body+=para(run(`Chart ${ch.k} · ${ch.role||""}`,{b:1,sz:24}),{after:40,keep:1})+para(run("Pairs "+ch.pairs,{sz:18,c:"555555"}),{after:ch.gNote?40:80,keep:1})+(ch.gNote?para(run(ch.gNote,{sz:18,c:"555555"}),{after:80,keep:1}):"");
+    body+=`<w:p><w:pPr><w:spacing w:after="240"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id0+i+1}" name="Chart ${ch.k}${tag}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${i+1}" name="${fn}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  }
+  }
+  { let n=0; for(const [SET,SETTITLE,tag] of xpPatternSets()){
+    body+=`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`+para(run(SETTITLE,{b:1,sz:28}),{keep:1})+para(run(xpKeyText(),{sz:18,c:"555555"}));
+    for(const ch of SET){ const sp=xpSpec(ch,xpRows(ch)), cv=specCanvas(sp,Math.min(3000,Math.round(sp.w*40))), png=await canvasPNG(cv), rid="rIdXp"+(++n), fn=`stitches${ch.k}${tag}.png`;
+      media.push({name:"word/media/"+fn,data:png}); rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${fn}"/>`);
+      const maxW=6.5*914400, maxH=8*914400, perUnit=Math.min(0.17*914400,maxW/sp.w); let cx=sp.w*perUnit, cy=sp.h*perUnit; const sc=Math.min(1,maxH/cy); cx=Math.round(cx*sc); cy=Math.round(cy*sc);
+      body+=para(run(`Chart ${ch.k} · ${ch.role||""}`,{b:1,sz:24}),{after:40,keep:1})+para(run("Pairs "+(ch.pairs||"")+xpStartNote(ch),{sz:18,c:"555555"}),{after:80,keep:1});
+      body+=`<w:p><w:pPr><w:spacing w:after="240"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${900+n}" name="Stitch chart ${ch.k}${tag}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${900+n}" name="${fn}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; } } }
+  const letter=$("pmPaper").value!=="a4";
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}<w:sectPr><w:pgSz w:w="${letter?12240:11906}" w:h="${letter?15840:16838}"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+  const enc=new TextEncoder();
+  const files=[
+    {name:"[Content_Types].xml",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`)},
+    {name:"_rels/.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`)},
+    {name:"word/document.xml",data:enc.encode(doc)},
+    {name:"word/styles.xml",data:enc.encode(styles)},
+    {name:"word/_rels/document.xml.rels",data:enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join("")}</Relationships>`)},
+    ...media];
+  return zipStore(files);
+}
+async function docxSave(){ const setM=t=>{ $("patMsg").textContent=t; $("msg").textContent=t; };
+  if(!DL){ setM("Downloads aren’t available in this view."); return; }
+  try{ const data=await patternDOCX(); await DL.save({filename:"horseman-cowl-pattern.docx", data:new Blob([data])}); setM("Saved horseman-cowl-pattern.docx."); }
+  catch(e){ setM(e&&e.code==="declined"?"Download canceled.":"Couldn’t save the file here."); } }
+$("patDOCX").onclick=docxSave; $("patDOCX2").onclick=docxSave;
+
+/* ---------- pattern as LaTeX: a .tex file plus its pictures as PDFs, in one zip ---------- */
+const TEXMAP={"\\":"\\textbackslash{}","{":"\\{","}":"\\}","$":"\\$","&":"\\&","#":"\\#","%":"\\%","_":"\\_","^":"\\^{}","~":"\\~{}",
+  "×":"$\\times$","−":"$-$","–":"--","—":"---","’":"'","‘":"`","“":"``","”":"''","°":"$^\\circ$","·":"$\\cdot$","…":"\\ldots{}","é":"\\'e","\u00a0":"~","→":"$\\to$","≤":"$\\le$","≥":"$\\ge$"};
+const texEsc=t=>{ let o=""; for(const ch of String(t)) o+=TEXMAP[ch]??ch; return o; };
+function texNodes(el){ let o=""; for(const n of el.childNodes){ if(n.nodeType===3) o+=texEsc(n.textContent); else if(n.nodeType===1) o+=(n.tagName==="B"||n.tagName==="STRONG")?`\\textbf{${texNodes(n)}}`:texNodes(n); } return o.replace(/\s+/g," ").trim(); }
+function picturePDF(cv,wmm){ const hmm=wmm*cv.height/cv.width, MM=72/25.4;
+  return byteArray(assemblePDF([{c:`q ${(wmm*MM).toFixed(2)} 0 0 ${(hmm*MM).toFixed(2)} 0 0 cm /Im1 Do Q\n`,pw:wmm,ph:hmm,images:[{name:"Im1",w:cv.width,h:cv.height,bin:jpegBin(cv)}]}],wmm,hmm)); }
+function chartPDF(ch,cell){ const R=ch.D.length, Cn=ch.D[0].length, m=2, pw=Cn*cell+9+2*m, ph=R*cell*ROWR+gExtra(ch,cell)+2+7+m;
+  return {pdf:byteArray(assemblePDF([{c:chartOps(ch,m,ph-2,cell,false),pw,ph}],pw,ph)), wmm:pw, hmm:ph}; }
+function patternTEX(){
+  const a4=$("pmPaper").value==="a4", textW=(a4?210:215.9)-40, textH=(a4?297:279.4)-40, files=[], enc=new TextEncoder(), L=[];
+  L.push("% Horseman cowl pattern, made with the Horseman Cowl Designer.",
+    "% Compile with pdflatex (or xelatex / lualatex), keeping the figures folder next to this file.",
+    `\\documentclass[11pt]{article}`,`\\usepackage[${a4?"a4paper":"letterpaper"},margin=20mm]{geometry}`,`\\usepackage{graphicx}`,
+    `\\setlength{\\parindent}{0pt}`,`\\setlength{\\parskip}{4pt}`,"",`\\title{Horseman cowl pattern}`,`\\author{}`,`\\date{}`,"",`\\begin{document}`,`\\maketitle`,"");
+  L.push(`\\section*{At a glance}`,`\\begin{tabular}{@{}ll@{}}`);
+  for(const d of document.querySelectorAll("#facts div")) L.push(`\\textbf{${texEsc(d.querySelector("b").textContent)}} & ${texEsc(d.querySelector("span").textContent)} \\\\`);
+  L.push(`\\end{tabular}`,"");
+  const set=[`Repeat: ${W} pairs wide, ${H} rows tall (P = ${H/2}, Q = ${W/2}).`, `Band: ${B.periods} glide period${B.periods>1?"s":""} wide (${B.BR} rounds); ${B.loopB} motifs per loop, ${B.panB} in the middle${B.e?`, middle extended by ${B.e} pairs each side`:""}.`, `Detail in the middle: ${$("inPanelRule").selectedOptions[0].textContent}. Chart layout: ${$("inLayout").selectedOptions[0].textContent}.`];
+  for(const t of set) L.push(texEsc(t),"");
+  L.push(`\\section*{Instructions}`,`\\begin{enumerate}`);
+  for(const li of document.querySelectorAll("#steps li")) L.push(`  \\item ${texNodes(li)}`,"");
+  L.push(`\\end{enumerate}`,"",texEsc($("seq").textContent),"",
+    `{\\small Key: light squares are LC, dark squares are DC, shown on the outside face. Read every round right to left, round 1 at the bottom. Heavy lines mark each repeat of the motif across and each glide period up. Repeat charts: pair $k$ uses column $((k-1) \\bmod ${W})+1$; wide charts show pair numbers along the bottom.}`,"");
+  L.push(`\\clearpage`,`\\section*{Pictures}`);
+  const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  for(const pic of patternPictures()){ const fn=`figures/${slug(pic.title)}.pdf`;
+    if(pic.spec){ const k=textW/pic.spec.w, ph=pic.spec.h*k; files.push({name:fn,data:byteArray(assemblePDF([{c:specOps(pic.spec,0,ph,k),pw:textW,ph}],textW,ph))}); }
+    else files.push({name:fn,data:picturePDF(pic.cv,textW)});
+    const hmm=textW*pic.cv.height/pic.cv.width, wmm=textW*Math.min(1,(textH*0.45)/hmm);
+    L.push(`\\par\\noindent\\begin{minipage}{\\linewidth}`,`\\subsection*{${texEsc(pic.title)}}`,`\\centering\\includegraphics[width=${wmm.toFixed(1)}mm]{${fn}}`,`\\end{minipage}\\par\\bigskip`,""); }
+  for(const [SET,SETTITLE,tag] of [[styledSet(CHARTS),"Charts"+(chartStyle()==="trad"?"":", first stitch of each pair"),""],[styledSet(invCharts()),"Charts, colors swapped"+(chartStyle()==="trad"?"":", first stitch of each pair"),"-swapped"]]){
+  L.push(`\\clearpage`,`\\section*{${SETTITLE}}`);
+  for(const ch of SET){ const fn=`figures/chart-${ch.k}${tag}.pdf`, {pdf,wmm,hmm}=chartPDF(ch,3); files.push({name:fn,data:pdf});
+    const sc=Math.min(1,textW/wmm,(textH-30)/hmm);
+    L.push(`\\par\\noindent\\begin{minipage}{\\linewidth}`,`\\subsection*{Chart ${texEsc(ch.k)}: ${texEsc(ch.role||"")}}`); if(ch.pairs) L.push(`Pairs ${texEsc(ch.pairs)}.\\par`); if(ch.gNote) L.push(`{\\small ${texEsc(ch.gNote)}}\\par`);
+    L.push(`\\medskip\\centering\\includegraphics[width=${(wmm*sc).toFixed(1)}mm]{${fn}}`,`\\end{minipage}\\par\\bigskip`,""); }
+  }
+  for(const [SET,SETTITLE,tag] of xpPatternSets()){
+    L.push(`\\clearpage`,`\\section*{${SETTITLE}}`,`{\\small ${texEsc(xpKeyText())}}`,"");
+    for(const ch of SET){ const sp=xpSpec(ch,xpRows(ch)), fn=`figures/stitches-${ch.k}${tag}.pdf`, k=Math.min(4.2,textW/sp.w,(textH-30)/sp.h), wmm=sp.w*k, hmm=sp.h*k;
+      files.push({name:fn,data:byteArray(assemblePDF([{c:specOps(sp,0,hmm,k),pw:wmm,ph:hmm}],wmm,hmm))});
+      L.push(`\\par\\noindent\\begin{minipage}{\\linewidth}`,`\\subsection*{Chart ${texEsc(ch.k)}: ${texEsc(ch.role||"")}}`,`Pairs ${texEsc((ch.pairs||"")+xpStartNote(ch))}.\\par`,
+        `\\medskip\\centering\\includegraphics[width=${wmm.toFixed(1)}mm]{${fn}}`,`\\end{minipage}\\par\\bigskip`,""); } }
+  L.push(`\\end{document}`,"");
+  files.unshift({name:"horseman-cowl-pattern.tex",data:enc.encode(L.join("\n"))});
+  return zipStore(files.map(f=>({name:"horseman-cowl-pattern/"+f.name,data:f.data})));
+}
+async function texSave(){ const setM=t=>{ $("patMsg").textContent=t; $("msg").textContent=t; };
+  if(!DL){ setM("Downloads aren’t available in this view."); return; }
+  try{ await DL.save({filename:"horseman-cowl-pattern-latex.zip", data:new Blob([patternTEX()])}); setM("Saved horseman-cowl-pattern-latex.zip: unzip it and compile the .tex file."); }
+  catch(e){ setM(e&&e.code==="declined"?"Download canceled.":"Couldn’t save the file here."); } }
+$("patTEX").onclick=texSave; $("patTEX2").onclick=texSave;
+
+
+/* ---------- 3D view of the user's band ---------- */
+const V3={ready:false};
+function v3LoopFn(len,BH){
+  const N=1500, mk=R=>{ const pts=[]; for(let i=0;i<=N;i++){ const s=i/N, sn=Math.sin(Math.PI*s);
+      pts.push([R*sn*(1+0.35*Math.cos(Math.PI*s))*1.1, R*sn*sn*(1+0.45*(2*s-1)), s*s*(3-2*s)]); } return pts; };
+  const arc=pts=>{ const L=[0]; for(let i=1;i<pts.length;i++){ const a=pts[i-1],b=pts[i]; L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],BH*(b[2]-a[2]))); } return L; };
+  let lo=0.5, hi=600; for(let k=0;k<40;k++){ const m=(lo+hi)/2, L=arc(mk(m)); if(L[N]<len) lo=m; else hi=m; }
+  const pts=mk(lo), L=arc(pts), tot=L[N];
+  return t=>{ const T=t*tot; let a=0,b=N; while(b-a>1){ const m=(a+b)>>1; if(L[m]<T)a=m; else b=m; }
+    const f=(T-L[a])/Math.max(1e-9,L[b]-L[a]), p=pts[a], q=pts[b]; return [p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f, p[2]+(q[2]-p[2])*f]; };
+}
+function v3Init(){
+  if(V3.ready||!window.THREE) return !!V3.ready;
+  const stage=$("stage3"); let r;
+  try{ r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); }catch(e){ $("nogl3").style.display="block"; return false; }
+  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); stage.prepend(r.domElement); r.domElement.style.cssText="display:block;width:100%;height:100%";
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(35,2,1,5000);
+  scene.add(new THREE.AmbientLight(0xffffff,0.62));
+  const d1=new THREE.DirectionalLight(0xffffff,0.55); d1.position.set(200,260,500); scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xffffff,0.3); d2.position.set(-260,-200,-400); scene.add(d2);
+  const pivot=new THREE.Group(); scene.add(pivot);
+  Object.assign(V3,{ready:true,r,scene,cam,pivot,stage,dist:300,rx:-0.75,ry:0.3,rz:0.12});
+  const views={tilt:[-0.75,0.3,0.12],top:[0,0,0],side:[-1.5,0,0]};
+  const setV=k=>{ [V3.rx,V3.ry,V3.rz]=views[k]; for(const [id,kk] of [["v3Tilt","tilt"],["v3Top","top"],["v3Side","side"]]) $(id).setAttribute("aria-pressed",kk===k); v3Render(); };
+  $("v3Tilt").onclick=()=>setV("tilt"); $("v3Top").onclick=()=>setV("top"); $("v3Side").onclick=()=>setV("side");
+  const pts=new Map();
+  stage.addEventListener("pointerdown",e=>{ stage.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); });
+  stage.addEventListener("pointermove",e=>{ if(!pts.has(e.pointerId))return; const p=pts.get(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){ const [a,b]=[...pts.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(V3.pinch) V3.dist=Math.max(60,Math.min(3000,V3.dist*V3.pinch/d)); V3.pinch=d; v3Render(); return; }
+    V3.ry+=(e.clientX-p[0])*0.008; V3.rx+=(e.clientY-p[1])*0.008; for(const id of ["v3Tilt","v3Top","v3Side"]) $(id).setAttribute("aria-pressed","false"); v3Render(); });
+  const end=e=>{ pts.delete(e.pointerId); V3.pinch=null; }; stage.addEventListener("pointerup",end); stage.addEventListener("pointercancel",end);
+  stage.addEventListener("wheel",e=>{ e.preventDefault(); V3.dist=Math.max(60,Math.min(3000,V3.dist*(1+Math.sign(e.deltaY)*0.08))); v3Render(); },{passive:false});
+  new ResizeObserver(()=>v3Render()).observe(stage);
+  return true;
+}
+function v3Render(){ if(!V3.ready) return; const {r,cam,stage,pivot}=V3, w=stage.clientWidth||600, hh=stage.clientHeight||300;
+  r.setSize(w,hh,false); cam.aspect=w/hh; cam.updateProjectionMatrix(); pivot.rotation.set(V3.rx,V3.ry,V3.rz);
+  cam.position.set(0,0,V3.dist); cam.lookAt(0,0,0); r.render(V3.scene,cam); }
+function v3Build(){
+  if(!v3Init()) return;
+  const {P,BR,FD,Lp,Dx0,e}=B, ROW=0.714, BH=BR*ROW, M=Lp+2*e, LW=Dx0-M, tw=$("inTwist").value;
+  const [s1,s2]= tw==="L"?[-1,-1] : tw==="R"?[1,1] : [1,-1];      // edges link -1, +1 or 0 times
+  const loop=v3LoopFn(LW,BH);
+  const pt=(x,v)=>{ if(x<=M) return [x,v,0];
+    if(x<=M+LW){ const [X,Z,g]=loop((x-M)/LW); return [M+X, v-BH*g, s1*Z]; }
+    if(x<=2*M+LW) return [2*M+LW-x, v-BH, 0];
+    const [X,Z,g]=loop((x-2*M-LW)/LW); return [-X, v-BH+BH*g, s2*Z]; };
+  const pos=[], uv=[], idx=[], xs=[]; for(let x=0;x<=P+1e-9;x+=0.5) xs.push(x); const vs=[0,BH/2,BH];
+  for(const x of xs) for(const v of vs){ pos.push(...pt(x,v)); uv.push(x/P, v/BH); }
+  for(let i=0;i<xs.length-1;i++) for(let j=0;j<2;j++){ const a=i*3+j,b=(i+1)*3+j; idx.push(a,b,a+1, b,b+1,a+1); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const tex=inv=>{ const cv=document.createElement("canvas"); cv.width=P; cv.height=BR; const g=cv.getContext("2d"), mc=css("--mc"), cc=css("--cc");
+    for(let j=0;j<BR;j++)for(let x=0;x<P;x++){ let v=FD[j*P+md(x+Dx0,P)]; if(inv)v=1-v; g.fillStyle=v?mc:cc; g.fillRect(x,j,1,1); }
+    const t=new THREE.CanvasTexture(cv); t.magFilter=THREE.NearestFilter; t.minFilter=THREE.LinearFilter; t.generateMipmaps=false; return t; };
+  if(V3.group){ V3.pivot.remove(V3.group); V3.group.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ if(o.material.map)o.material.map.dispose(); o.material.dispose(); } }); }
+  const grp=new THREE.Group();
+  grp.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex(false),side:THREE.FrontSide})), new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex(true),side:THREE.BackSide})));
+  for(const z of [0.25,-0.25]){ const gl=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,z),new THREE.Vector3(M,0,z)]);
+    const ln=new THREE.Line(gl,new THREE.LineDashedMaterial({color:new THREE.Color(css("--accent")),dashSize:3,gapSize:2})); ln.computeLineDistances(); grp.add(ln); }
+  const box=new THREE.Box3().setFromObject(grp), c=new THREE.Vector3(); box.getCenter(c); grp.position.set(-c.x,-c.y,-c.z);
+  const sz=new THREE.Vector3(); box.getSize(sz); if(!V3.sized||V3.lastP!==P||V3.lastBR!==BR){ V3.dist=Math.max(sz.x,sz.y,sz.z)*1.55; V3.sized=true; V3.lastP=P; V3.lastBR=BR; }
+  V3.pivot.add(grp); V3.group=grp; v3Render();
+}
+
+/* ---------- charts and instructions ---------- */
+let CHARTS=[];
+function buildSectionCharts(){
+  const {BR,P,FD,PLD,Lp,Dx0,e}=B;
+  const colPlain=xd=>{ for(let j=0;j<BR;j++) if(FD[j*P+xd]!==PLD[j*P+xd]) return false; return true; };
+  const pairOf=xd=>P-xd;
+  // every stretch of the band that is not plain loop gets its own chart; the two passes of the middle are always among them
+  const marks=new Uint8Array(P); for(let xd=0;xd<P;xd++) marks[xd]=colPlain(xd)?0:1;
+  for(let xd=Dx0;xd<Dx0+Lp+2*e;xd++) marks[xd]=2; for(let xd=0;xd<Lp+2*e;xd++) marks[xd]=3;
+  // grow each middle over touching non-plain columns
+  for(const [lo,hi,v] of [[Dx0,Dx0+Lp+2*e,2],[0,Lp+2*e,3]]){ let b=hi; while(b<P&&marks[b]===1){marks[b]=v;b++;} let a=lo; while(a>0&&marks[a-1]===1){marks[a-1]=v;a--;} }
+  const runs=[]; let xd=0; while(xd<P){ let y=xd; while(y<P&&marks[y]===marks[xd])y++; runs.push([xd,y,marks[xd]]); xd=y; }
+  const sliceChart=(a,b)=>{ const D=[]; for(let j=0;j<BR;j++){ const row=[]; for(let x=a;x<b;x++) row.push(FD[j*P+x]); D.push(row); } return D; };
+  const A=[]; for(let j=0;j<BR;j++){ const row=[]; for(let c=0;c<W;c++){ const k=W-c; row.push(PLD[j*P+md(P-k,P)]); } A.push(row); }
+  CHARTS=[{k:"A",x0:-e-P/2,D:A,role:"Loops, repeated",pairs:""}];
+  let next=1; const segs=[];
+  const named={2:"Middle, upper pass",3:"Middle, lower pass"};
+  for(const [a,b,v] of [...runs].reverse()){ if(v===0) continue;   // knitting order: upper pass first
+    const k=String.fromCharCode(65+next++), lo=pairOf(b-1), hi=pairOf(a);
+    const G=[]; let g0=-1, g1=-1; for(let x=a;x<b;x++){ const v2=graftRowAt(x); G.push(v2); if(v2!==null){ if(g0<0) g0=x; g1=x; } }
+    const hasG=v===3&&g0>=0;
+    CHARTS.push({k,x0:a-e-P/2,D:sliceChart(a,b),G:hasG?G:null,gNote:hasG?graftNote([[g0,g1]]):"",role:(named[v]||"Motif sticking out of the middle")+` (${b-a} pairs wide)`,pairs:`${lo}–${hi}`,lo,hi,pairAt:c=>pairOf(a+c)}); segs.push([lo,hi,k]); }
+  segs.sort((u,v)=>u[0]-v[0]);
+  const seq=[]; let k=1; const loopTxt=[];
+  for(const [lo,hi,n] of segs){ if(lo>k){ seq.push(`A (${k}–${lo-1})`); loopTxt.push(`${k}–${lo-1}`); } seq.push(`${n} (${lo}–${hi})`); k=hi+1; }
+  if(k<=P){ seq.push(`A (${k}–${P})`); loopTxt.push(`${k}–${P}`); }
+  CHARTS[0].pairs=loopTxt.join(", ")+`; pair k uses column ((k − 1) mod ${W}) + 1`;
+  $("seq").textContent=`Each round, in knitting order: ${seq.join(", ")}. ${CHARTS.length} charts: one repeat for the loops, one for each pass of the middle${CHARTS.length>3?", and one for each motif that sticks out of the middle":""}.`;
+  B.seqText=seq.join(", ");
+  const box=$("charts"); box.innerHTML="";
+  for(const c of CHARTS){
+    const el=document.createElement("div"); el.className="panel"; if(c.pairAt && c.D[0].length>W) el.style.gridColumn="1 / -1";
+    el.innerHTML=`<h3>${c.k} · ${c.role}</h3><p class="note">Pairs ${c.pairs}</p>${c.gNote?`<p class="note">${c.gNote}</p>`:""}<div class="scroll"><svg id="chart${c.k}" role="img" aria-label="Chart ${c.k}"></svg></div>`;
+    box.appendChild(el); { const S=styled(c); drawChart("chart"+c.k,S.D,c.pairAt,c.x0,S.G,S.PM,S.PG); }
+  }
+}
+function buildCharts(){
+  if($("inLayout").value==="sections") return buildSectionCharts();
+  const {BR,P,FD:F,Lp,Dx0,e}=B, nb=P/W; const map=new Map(); CHARTS=[]; const order=[];
+  for(let n=nb-1;n>=0;n--){                       // knitting order: pair 1 upward
+    let key=""; const D=[];
+    for(let j=0;j<BR;j++){ const row=[]; for(let c=0;c<W;c++){const v=F[j*P+n*W+c]; row.push(v); key+=v;} D.push(row); }
+    const G=[]; for(let c=0;c<W;c++) G.push(graftRowAt(n*W+c)); const hasG=G.some(v=>v!==null); if(hasG) key+="|"+G.map(v=>v===null?"-":v).join("");
+    if(!map.has(key)){ const k=String.fromCharCode(65+map.size); map.set(key,k); CHARTS.push({k,D,G:hasG?G:null,blocks:[]}); }
+    const ch=CHARTS.find(c=>c.k===map.get(key)); ch.blocks.push(n); order.push(ch.k);
+  }
+  const lo=n=>P-n*W-W+1, hi=n=>P-n*W;
+  for(const c of CHARTS){
+    const inL=c.blocks.every(n=>n*W>=Dx0&&n*W<Dx0+Lp+2*e), inD=c.blocks.every(n=>n*W>=0&&n*W<Lp+2*e);
+    c.role = inL ? "Middle, upper pass" : inD ? "Middle, lower pass" : (c.blocks.length>=Math.max(2,B.loopB) ? "Loops" : "Transition");
+    const runs=[]; let s=null;
+    for(const n of [...c.blocks].sort((a,b)=>b-a)){ if(s && n===s.n-1){s.n=n;} else {if(s)runs.push(s); s={start:n,n}; } }
+    if(s)runs.push(s);
+    c.pairs=runs.map(r=>`${lo(r.start)}–${hi(r.n)}`).join(", ");
+    if(c.G){ const rg=[]; for(const n of [...c.blocks].sort((a,b)=>a-b)){ const cols=c.G.map((v,k)=>v===null?null:n*W+k).filter(v=>v!==null); rg.push([cols[0],cols[cols.length-1]]); } c.gNote=graftNote(rg); }
+  }
+  // run-length knitting order
+  const seq=[]; let i=0, pair=1;
+  while(i<order.length){ let j=i; while(j<order.length&&order[j]===order[i])j++; const cnt=j-i;
+    seq.push(`${order[i]}${cnt>1?" ×"+cnt:""} (${pair}–${pair+cnt*W-1})`); pair+=cnt*W; i=j; }
+  $("seq").textContent=`Each round, in knitting order: ${seq.join(", ")}. ${CHARTS.length===1?"1 chart":CHARTS.length+" different charts"}.`;
+  B.seqText=seq.join(", ");
+  const box=$("charts"); box.innerHTML="";
+  for(const c of CHARTS){
+    const el=document.createElement("div"); el.className="panel";
+    el.innerHTML=`<h3>${c.k} · ${c.role}</h3><p class="note">Pairs ${c.pairs}</p>${c.gNote?`<p class="note">${c.gNote}</p>`:""}<div class="scroll"><svg id="chart${c.k}" role="img" aria-label="Chart ${c.k}"></svg></div>`;
+    box.appendChild(el); { const S=styled(c); drawChart("chart"+c.k,S.D,null,c.blocks[0]*W-B.e-B.P/2,S.G,S.PM,S.PG); }
+  }
+}
+const repW=()=>W;
+/* chart style: traditional (knit color), or the first stitch of each pair with the order alternating by pair number */
+function chartStyle(){ return ($("inStyle")&&$("inStyle").value)||"trad"; }
+function styleText(){ const v=chartStyle(); return v==="trad"?"":`Each square shows the first stitch of its pair: plain = knit in that color, bar = purl in that color. Odd pairs ${v==="kp"?"knit then purl":"purl then knit"}, even pairs ${v==="kp"?"purl then knit":"knit then purl"}, counting pairs around the whole round.`; }
+function styled(ch){ const v=chartStyle(); if(v==="trad") return ch;
+  const Cn=ch.D[0].length, st=ch.pairAt?null:xpStart(ch), kf=c=>{ const k=ch.pairAt?ch.pairAt(c):st+(Cn-1-c); return (k%2===1)===(v==="kp"); };
+  const KF=[...Array(Cn)].map((_,c)=>kf(c));
+  return {...ch, D:ch.D.map(r=>r.map((x,c)=>KF[c]?x:1-x)), PM:ch.D.map(r=>r.map((x,c)=>!KF[c])),
+    G:ch.G?ch.G.map((x,c)=>x===null?null:(KF[c]?x:1-x)):null, PG:ch.G?ch.G.map((x,c)=>x!==null&&!KF[c]):null}; }
+const styledSet=set=>set.map(styled);
+/* the charts again with every square's color swapped */
+function invCharts(){ return CHARTS.map(ch=>({...ch, D:ch.D.map(r=>r.map(v=>1-v)), G:ch.G?ch.G.map(v=>v===null?null:1-v):null, role:(ch.role||"")+", colors swapped", inv:true})); }
+function drawInvCharts(){ const box=$("chartsInv"); box.innerHTML="";
+  for(const c of invCharts()){ const el=document.createElement("div"); el.className="panel"; if(c.pairAt && c.D[0].length>W) el.style.gridColumn="1 / -1";
+    el.innerHTML=`<h3>${c.k} · ${c.role}</h3><p class="note">Pairs ${c.pairs}</p><div class="scroll"><svg id="chartInv${c.k}" role="img" aria-label="Chart ${c.k}, colors swapped"></svg></div>`;
+    box.appendChild(el); { const S=styled(c); drawChart("chartInv"+c.k,S.D,c.pairAt||null,c.blocks?c.blocks[0]*W-B.e-B.P/2:c.x0,S.G,S.PM,S.PG); } } }
+function drawChart(id,D,pairAt,x0=0,G=null,PM=null,PG=null){
+  const W=D[0].length, isRep=!pairAt;
+  const R=D.length, s=isRep?Math.max(7,Math.min(12,Math.floor(250/W))):Math.max(6,Math.min(12,Math.floor(1100/W))), sv=s*ROWR, padL=6, padR=28, gH=G?sv+6:0, padT=6+gH, padB=22;
+  const w=padL+W*s+padR, hh=padT+R*sv+padB, svg=$(id);
+  svg.setAttribute("viewBox",`0 0 ${w} ${hh}`); svg.setAttribute("width",w); svg.setAttribute("height",hh);
+  const mc=css("--mc"), cc=css("--cc"), rule=css("--rule"), ink=css("--ink"), acc=css("--accent");
+  let o="";
+  for(let r=0;r<R;r++)for(let c=0;c<W;c++)o+=`<rect x="${padL+c*s}" y="${padT+r*sv}" width="${s}" height="${sv}" fill="${D[r][c]?mc:cc}"/>`;
+  const bar=(x,y,on)=>{ const bw=s*0.56, bh=Math.max(1.3,sv*0.14); return `<rect x="${x+(s-bw)/2}" y="${y+(sv-bh)/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="${on?ink:mc}"/>`; };
+  if(PM) for(let r=0;r<R;r++)for(let c=0;c<W;c++) if(PM[r][c]) o+=bar(padL+c*s,padT+r*sv,D[r][c]);
+  const chv={D,pairAt}; for(let c=0;c<=W;c++){const hv=heavyV(chv,c);o+=`<line x1="${padL+c*s}" y1="${padT}" x2="${padL+c*s}" y2="${padT+R*sv}" stroke="${hv?ink:rule}" stroke-width="${hv?1:0.5}" opacity="${hv?0.45:0.8}"/>`;}
+  for(let r=0;r<=R;r++){const n=R-r,hv=heavyH(R,r);o+=`<line x1="${padL}" y1="${padT+r*sv}" x2="${padL+W*s}" y2="${padT+r*sv}" stroke="${hv?ink:rule}" stroke-width="${hv?1:0.5}" opacity="${hv?0.45:0.8}"/>`;}
+  const RW=repW(); for(let t=0;CHART_AXES&&t<=2*W;t++) if(md(2*x0+t-GA,RW)===0){ const x=t/2; o+=`<line x1="${padL+x*s}" y1="${padT-3}" x2="${padL+x*s}" y2="${padT+R*sv+3}" stroke="${acc}" stroke-width="1.6" stroke-dasharray="5 3"/>`; }
+  for(let r=0;r<R;r++){const n=R-r; if(n===R&&G) continue; if(n===1||n%(H/2)===0||n===R)o+=`<text x="${padL+W*s+5}" y="${padT+r*sv+sv*0.85}" font-size="10">${n}</text>`;}
+  if(isRep){ for(let c=0;c<W;c++){const n=W-c; if(n===1||n===W)o+=`<text x="${padL+c*s+s/2}" y="${padT+R*sv+15}" font-size="10" text-anchor="middle">${n}</text>`;} }
+  else { for(let c=0;c<W;c++){ const k=pairAt(c); if(c===0||c===W-1||(k%repW()===0&&c>1&&c<W-2)) o+=`<text x="${padL+c*s+s/2}" y="${padT+R*sv+15}" font-size="9.5" text-anchor="middle">${k}</text>`; } }
+  if(G){ const y=6; for(let c=0;c<W;c++) if(G[c]!==null){ o+=`<rect x="${padL+c*s}" y="${y}" width="${s}" height="${sv}" fill="${G[c]?mc:cc}" stroke="${rule}" stroke-width="0.5"/>`; if(PG&&PG[c]) o+=bar(padL+c*s,y,G[c]); }
+    const cs=G.map((v,c)=>v===null?null:c).filter(c=>c!==null); o+=`<rect x="${padL+cs[0]*s-1}" y="${y-1}" width="${(cs[cs.length-1]-cs[0]+1)*s+2}" height="${sv+2}" fill="none" stroke="${acc}" stroke-width="1.4"/>`;
+    o+=`<text x="${padL+W*s+5}" y="${y+sv*0.85}" font-size="10" font-weight="600" fill="${acc}">1</text><text x="${padL+W*s+5}" y="${padT+sv*0.85}" font-size="10" font-weight="600" fill="${acc}">G</text>`; }
+  svg.innerHTML=o;
+}
+function writeChecks(){
+  const items=[];
+  const add=(st,t)=>items.push(`<li><span class="pill ${st}">${st==="ok"?"✓":st==="warn"?"!":"×"}</span><span>${t}</span></li>`);
+  add("ok","Color-swapping glide holds on every stitch. The editor enforces it.");
+  { const TA=tileAnalysis(colorArray()); if(TA.simple) { const n=simplestIndex(colorArray()); add("ok",`The light and dark shapes are each one simple piece, outline ${TA.per} stitches long. Four shapes meet at ${TA.pts.length} points per repeat${TA.onAxis.length?", on the glide lines (the edge of the fundamental domain)":", off the glide lines"}; red dots mark them.${n.length?` This is design #${n.join(" (and #")}${n.length>1?")":""} of the 1054 shortest-contour designs.`:""}`); } }
+  add("ok", B.pieces===1?"The light motif is one piece.":`The light shape is in ${B.pieces} separate pieces per repeat. Each piece counts as its own motif on the band; the band is centered on the most compact one.`);
+  add(B.fits?"ok":"warn", B.fits?`The motif fits inside the band (${B.ex.r1-B.ex.r0+1} of ${B.BR} rows).`:`The motif is ${B.ex.r1-B.ex.r0+1} rows tall and sticks out of the ${B.BR}-row band, so its tips get cut off on the loops. Make it shorter or the band wider.`);
+  add(B.graftOK?"ok":"bad", B.graftOK?"The two passes interlock exactly across the graft.":"The two passes don’t match across the graft.");
+  add(B.art===0?"ok":"warn", B.art===0?"No artificial edges: every color edge on the band is a motif outline.":`${B.art} stitch edge${B.art===1?" is":"s are"} cut straight where detail switches on or off (circled in red on the band, and boxed in red in the motif editor). ${$("inPanelRule").value==="region"?"These are where the middle region ends and cuts through a motif. Change “Extend the joined middle” to move the ends between motifs.":"A motif in the panel touches a plain motif of the same color. Leaving one stitch of the other color between them fixes it."}`);
+  $("checks").innerHTML=items.join("");
+}
+// Each pair is one LC stitch and one DC stitch, so both colors use the same length.
+// A stockinette stitch takes roughly 2.5 stitch widths plus 1.5 row heights of yarn.
+function yarnYards(gx,gy){ const {P,BR}=B; const perSt=2.5/gx+1.5/gy; const extra=P*3/gx; // bind-off and graft
+  return Math.ceil(((P*BR*perSt+extra)/36)*1.15/5)*5; }
+function writeFacts(){
+  const {P,BR,Lp,loopB,panB}=B, gx=parseFloat($("inGx").value)||5, gy=parseFloat($("inGy").value)||7;
+  const f=[[`${P} × ${BR}`,"pairs around × rounds"],[`${(P*BR).toLocaleString()}`,"stitch pairs in all"],
+    [`${loopB} · ${panB} · ${loopB}`,"motifs per loop, in the panel, per loop"],[`${CHARTS.length}`,"charts"],
+    [`${(P/gx).toFixed(0)} × ${(BR/gy).toFixed(1)} in`,"band length × width at your gauge"],
+    (()=>{ const y=yarnYards(gx,gy); return [`${y} yd · ${Math.round(y*0.9144)} m`,"of each color, LC and DC (estimate, 15% spare)"]; })()];
+  $("facts").innerHTML=f.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
+}
+/* The row the lower pass is grafted to: for display column xd of the lower pass, the round-1 stitch of the
+   upper pass that meets it across the graft, in the lower pass's own colors (its outside face). null elsewhere. */
+function graftRowAt(xd){ const {BR,P,F,Lp,e,X0}=B; if(xd<0||xd>=Lp+2*e) return null; const x=md(xd-e-P/2,P); return 1-F[(BR-1)*P+md(X0-x,P)]; }
+function graftPartner(xd){ const {P,X0,e}=B; const x=md(xd-e-P/2,P); return P-md(md(X0-x,P)+e+P/2,P); }   // upper-pass pair number
+function graftNote(ranges){   // ranges: [[xdFirst,xdLast],...] of lower-pass columns that carry a G row
+  const iv=ranges.map(([a,b])=>{ const u=graftPartner(a), v=graftPartner(b); return [Math.min(u,v),Math.max(u,v)]; }).sort((p,q)=>p[0]-q[0]), m=[];
+  for(const r of iv){ if(m.length&&r[0]<=m[m.length-1][1]+1) m[m.length-1][1]=Math.max(m[m.length-1][1],r[1]); else m.push(r.slice()); }
+  const txt=m.map(([u,v])=>`${u}–${v}`);
+  return txt.length?`Row G, the top row of the chart, is the graft row: the graft makes it, so it is not knitted. The separate row above it, marked 1, is round 1 of the upper pass (pairs ${txt.join(", ")}): the stitches you graft into, shown as they look from this side. Check that they match before you graft.`:""; }
+function graftPairs(){
+  const {P,Lp,Dx0,e}=B; const Llo=P-Dx0-Lp-2*e+1, Lend=P-Dx0, Dhi=P, Dlo=P-Lp-2*e+1;
+  return {Llo,Lend,Dhi,Dlo, Ltext:`${Llo}–${Lend}`, n:Lp+2*e};
+}
+
+function twistText(){ const t=$("inTwist").value;
+  if(t==="0") return {join:"Join in the round without twisting.", loops:"The two halves of the ring between them become the loops. Each loop is a U-turn with a half turn in it, the two half turns going opposite ways so that they cancel, as the ring has no twist. The half turns are what bring the inside face up to meet the outside face at the graft. (Turns are counted in the blackboard frame: relative to the flat drawing of the folded band, with the joined middle lying flat on the board.)", paper:"glue the last tab under the start of strip 1 to close the ring, without twisting"};
+  const dir=t==="L"?"counterclockwise":"clockwise", hand=t==="L"?"left-handed":"right-handed";
+  return {join:`Join in the round with one full twist, ${hand}: before working the first pair, turn the cast-on one full turn (360°) around the needle cable at the join, ${dir} as you look along the needle in the direction you knit, so the cast-on edge spirals once around the needle. Then join.`,
+    loops:`The two halves of the ring between them become the loops. Each loop is a U-turn with a ${hand} half turn in it, both turning the same way; together they make up the full twist from the join. The half turns are what bring the inside face up to meet the outside face at the graft. (Turns are counted in the blackboard frame: relative to the flat drawing of the folded band, with the joined middle lying flat on the board.)`,
+    paper:`give the strip one full ${hand} turn (${dir} as you look along it from strip 1 towards the last strip), then glue the last tab under the start of strip 1 to close the ring`}; }
+
+const pmLockText=()=>$("inFold").value==="locked"?" For the locked fold, first give the stretch with A on the fold one extra full turn"+($("inTwist").value==="0"?"":", the same hand as the band's twist")+", as in the locked-fold diagram.":"";
+const foldSide=()=>$("inTwist").value==="R"?"left":"right";   // the extra turn has the same hand as the cast-on twist, so it is mirrored for a right-handed twist
+function writeSteps(){ $("pmLock").textContent=pmLockText(); $("foldFig").style.display=$("inFold").value==="locked"?"flex":"none";
+  $("foldPaths").setAttribute("transform",foldSide()==="left"?"translate(1056 0) scale(-1 1)":""); $("foldSide").textContent=foldSide();
+  $("foldSvg").setAttribute("aria-label",`The locked fold: the ring with edge A at the top and edge B on a lobe inside it; the two strands below B cross twice, each time with the strand rising to the ${foldSide()} on top.`);
+  const {P,BR,Lp,Dx0,e}=B; const GP=graftPairs(), Llo=GP.Llo, Dhi=GP.Dhi, Dlo=GP.Dlo, Lhi=GP.Lend;
+  const steps=[
+    `<b>Technique.</b> Double knitting in the round. For each pair, knit the outside stitch in the color shown and purl the inside stitch in the other color. The result is a closed two-faced ring.`,
+    `<b>Cast on</b> ${P} pairs with a ribbon or provisional cast-on, all the way round. ${twistText().join} Every stitch of the bottom edge stays live for later.`,
+    `<b>Rounds 1–2.</b> ${$("inLayout").value==="sections"?"Work around following the charts":"Work each block of "+W+" pairs from its chart"}: ${B.seqText}. How you work them depends on the cast-on. With a provisional cast-on, work rounds 1 and 2 as usual. With a ribbon cast-on, skip round 1, since it is the ribbon that you cast on, and work round 2 while fixing the front and back of round 1. When round 1 is fully done, put removable markers on pairs ${Llo} and ${Lhi}, the first and last pairs of the middle’s upper pass, through both their front and back stitches. They mark where the graft starts and ends (pair ${Llo} is grafted to pair ${Dhi}), so this marking is highly recommended.`,
+    ...(BR-1>=3?[`<b>${BR-1===3?"Round 3":"Rounds 3–"+(BR-1)}.</b> Keep working around from the same charts.`]:[]),
+    `<b>Round ${BR}.</b> Work pairs 1–${Dlo-1} and keep them live. Stop there: the last ${GP.n} pairs of the round (${Dlo}–${Dhi}) stay at round ${BR-1}, live, for the graft.`,
+    ...(B.oddRows?[(()=>{ const cols=[]; for(let k=1;k<Dlo;k++) cols.push(B.FD[P-k]); const u=cols.every(v=>v===cols[0]);
+      return `<b>One more round on the top.</b> The plain margin at the top of the band is one row narrower than at the bottom (${B.topM} rows against ${B.botM}). Work one more round over pairs 1–${Dlo-1} only, ${u?`all ${cols[0]?"LC":"DC"} on the outside`:`repeating the colors of round ${BR}`}. Now both margins are the same width.`; })()]:[]),
+    `<b>Fold into the Horseman shape</b> before binding off, with every stitch still live, so you can see where each edge is going. Lay pairs ${GP.Ltext} flat, outside face up. Bring pairs ${Dlo}–${Dhi} alongside, just below and turned over so the inside face is up. Their live edge lies along the cast-on edge, running the opposite way: pair ${Dhi} next to the marked pair ${Llo}, pair ${Dlo} next to ${Lhi}. ${twistText().loops}${$("inFold").value==="locked"?` <b>Locked fold:</b> before you bring the two edges together, give the end carrying pairs ${Dlo}–${Dhi} one extra full turn (360°). Hold pairs ${GP.Ltext} still at the top with the other end as a lobe below them, and turn the lobe about the line joining the two edges, so the two strands of band leading to it cross twice, each time with the strand rising to the ${foldSide()} on top (see the diagram). The lobe ends up facing the same way as before the turn, so the edges meet exactly as described above. The turn locks the two loops around each other, and they no longer hang as free loops.`:""}`,
+    `<b>Bind off.</b> Unpick the provisional cast-on if you used that method. Put pairs ${GP.Ltext} at round 1 on a short spare needle (the marked pairs are ${Llo} and ${Lhi}), and pairs ${Dlo}–${Dhi} at round ${BR-1} on another. Fasten the two short spare needles together. Bind off the rest of the edge in this order: round 1, pairs ${Lhi+1}–${P}${Llo>1?` and then 1–${Llo-1}`:""}; then the top edge, pairs 1–${Dlo-1}. Keep the fold in place as you work. Cut enough yarn for grafting and secure the last stitch of the bind-off.`,
+    `<b>Graft</b> the two edges with Kitchener stitch, starting at the marked pair: pair ${Llo} to ${Dhi}, ${Llo+1} to ${Dhi-1}, and so on to ${Lhi} to ${Dlo}: ${GP.n} pairs in all. The grafted row is round ${BR} for pairs ${Dlo}–${Dhi}, so give each grafted stitch the color its chart shows for that round, marked G on the chart, layer by layer. Graft the inside layer of ${Dlo}–${Dhi} (now on top) to the outside layer of the other edge, and the outside layer to the inside layer. The graft closes the gaps between the two bound-off edges, so the finished shape has one unbroken edge; neaten the two corners where the graft meets the bind-off and weave in the ends.`
+  ];
+  $("steps").innerHTML=steps.map(s=>`<li>${s}</li>`).join("");
+}
+function commit(){
+  if(editBy==="outline" && !olDirty){ RG=new Set([...S.values()].map(([p,x])=>p+","+x)); olHist=[]; if(!justApplied) olStats(); } justApplied=false;
+  if(!fdLive){ drawDomain(); drawPattern(); }
+  computeBand(); drawBand(); drawAsm(); buildCharts(); drawInvCharts(); writeChecks(); writeFacts(); writeSteps(); try{ v3Build(); }catch(err){ console.error(err); } saveSettings(); try{ kmRender(); }catch(err){ console.error(err); }
+  const code=JSON.stringify(snapshot()); $("code").value=code;
+  try{ localStorage.setItem("horseman-design",code); }catch(e){}
+}
+for(const id of ["inBand","inLoop","inPanel","inGx","inGy","inShift","inPanelRule","inExt","inLayout","inTwist","inFold"]) $(id).addEventListener("change",()=>{commit(); drawEditor();});
+
+/* ---- expanded knit/purl steps for each chart row ---- */
+function xpStart(ch){                             // pair number of the chart's first (rightmost) column, where it is first worked
+  if(ch.pairAt) return ch.pairAt(ch.D[0].length-1);
+  if(ch.blocks) return B.P-ch.blocks[0]*W-W+1; return 1; }
+function xpMixed(ch){ return !ch.pairAt && ch.blocks && new Set(ch.blocks.map(n=>(B.P-n*W-W+1)%2)).size>1; }
+function xpPairs(row,order,start=1){              // row: chart row left→right; worked right→left
+  const out=[]; let i=start-1;                    // i even ⇔ odd pair number in the round
+  for(let c=row.length-1;c>=0;c--){ const v=row[c]; if(v===null||v===undefined) continue;
+    const X=v?"LC":"DC", Y=v?"DC":"LC";
+    const kf= order==="kp"?true : order==="pk"?false : order==="alt"?(i%2===0):(i%2===1);
+    out.push(kf?[`k ${X}`,`p ${Y}`]:[`p ${Y}`,`k ${X}`]); i++; }
+  return out;
+}
+function xpGroup(t,per){                          // runs of a repeating unit of `per` pairs
+  const res=[]; let i=0;
+  while(i<t.length){ let best=null;
+    for(const p of [per,2*per]){ if(i+p>t.length) continue; let n=1;
+      while(i+(n+1)*p<=t.length && t.slice(i+n*p,i+(n+1)*p).join()===t.slice(i,i+p).join()) n++;
+      if(n>1 && (!best || n*p>best.n*best.p)) best={p,n}; }
+    if(best){ res.push(`(${t.slice(i,i+best.p).join(", ")}) ×${best.n}`); i+=best.p*best.n; } else { res.push(t[i]); i++; } }
+  return res.join(", ");
+}
+function xpRows(ch){                              // [{label,steps,pairs}] in working order
+  const order=$("xpOrder").value, compact=$("xpCompact").checked, per=order.startsWith("alt")?2:1, R=ch.D.length, rows=[];
+  const fmt=t=>{ const cells=t.flat(); t=t.map(p=>p.join(", ")); return {n:t.length,cells,txt:compact?xpGroup(t,per):t.join(", ")}; };
+  const st=xpStart(ch), raw=[]; for(let r=R-1;r>=0;r--) raw.push({label:(ch.G&&r===0)?"G":String(R-r), t:xpPairs(ch.D[r],order,st)});
+  { const R2=raw.length, a=Math.min(R2,Math.max(1,parseInt($("xpFrom").value)||1)), bq=$("xpTo").value===""?R2:Math.min(R2,Math.max(a,parseInt($("xpTo").value)||R2));
+    raw.splice(0,raw.length,...raw.slice(a-1,bq)); }
+  if(!$("xpCombine").checked){ for(const x of raw) rows.push({label:x.label,...fmt(x.t)}); return rows; }
+  // two rows at a time: "k B over A" where row 1 has k A and row 2 has k B at the same stitch
+  const comb=(a,b)=>{ const [ka,ca]=a.split(" "), [kb,cb]=b.split(" "); return ka===kb?`${ka} ${cb} over ${ca}`:`${kb} ${cb} over ${ka} ${ca}`; };
+  for(let i=0;i<raw.length;i+=2){ const A=raw[i], Bq=raw[i+1];
+    if(!Bq){ rows.push({label:A.label,...fmt(A.t)}); continue; }
+    rows.push({label:`${A.label}–${Bq.label}`, two:true, ...fmt(A.t.map((p,j)=>p.map((st,k)=>comb(st,Bq.t[j][k]))))}); }
+  return rows;
+}
+
+/* expanded chart: two cells per pair, in working order (first stitch at the right).
+   Fill = yarn color. Knit = plain, purl = bar. Combined rows: upper half = second row, lower half = first row. */
+function xpChartSVG(ch,rows){
+  const two=rows.some(r=>r.two), N=Math.max(...rows.map(r=>r.cells.length)), Wp=ch.D[0].length;
+  const s=Math.max(7,Math.min(22,Math.floor(1100/N))), rh=s*ROWR*(two?2:1), padL=6, padR=two?48:30, padT=6, padB=20;
+  const w=padL+N*s+padR, hh=padT+rows.length*rh+padB;
+  const col={LC:css("--mc"),DC:css("--cc")}, rule=css("--rule"), ink=css("--ink");
+  const mark=(x,y,ww,hh2,kind,c)=>{ if(kind!=="p") return ""; const fg=c==="LC"?ink:col.LC, bw=ww*0.56, bh=Math.max(1.4,hh2*0.14);
+    return `<rect x="${x+(ww-bw)/2}" y="${y+(hh2-bh)/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="${fg}"/>`; };
+  let o="";
+  rows.forEach((r,ri)=>{ const y=padT+(rows.length-1-ri)*rh;
+    r.cells.forEach((t,i)=>{ const x=padL+(N-1-i)*s, p=t.split(" ");
+      if(p.length===2){ o+=`<rect x="${x}" y="${y}" width="${s}" height="${rh}" fill="${col[p[1]]}"/>`+mark(x,y,s,rh,p[0],p[1]); }
+      else { // "k B over A" or "k B over p A"
+        const k2=p[0], c2=p[1], k1=p.length===4?k2:p[3], c1=p[p.length-1], hf=rh/2;
+        o+=`<rect x="${x}" y="${y}" width="${s}" height="${hf}" fill="${col[c2]}"/>`+mark(x,y,s,hf,k2,c2);
+        o+=`<rect x="${x}" y="${y+hf}" width="${s}" height="${hf}" fill="${col[c1]}"/>`+mark(x,y+hf,s,hf,k1,c1); } });
+    o+=`<text x="${padL+N*s+5}" y="${y+rh/2+3.5}" font-size="10">${r.label}</text>`;
+    if(two&&r.two) o+=`<line x1="${padL}" y1="${y+rh/2}" x2="${padL+N*s}" y2="${y+rh/2}" stroke="${rule}" stroke-width="0.4" stroke-dasharray="2 2"/>`; });
+  for(let i=0;i<=N;i++){ const pairB=i%2===0; o+=`<line x1="${padL+i*s}" y1="${padT}" x2="${padL+i*s}" y2="${padT+rows.length*rh}" stroke="${pairB?ink:rule}" stroke-width="${pairB?1.2:0.4}" opacity="${pairB?0.65:0.8}"/>`; }
+  for(let r=0;r<=rows.length;r++) o+=`<line x1="${padL}" y1="${padT+r*rh}" x2="${padL+N*s}" y2="${padT+r*rh}" stroke="${rule}" stroke-width="0.5"/>`;
+  for(let j=0;j<N/2;j++){ const c=Wp-1-j, k=ch.pairAt?ch.pairAt(c):Wp-c; if(j===0||j===N/2-1||k%5===0) o+=`<text x="${padL+(N-2-2*j)*s+s}" y="${padT+rows.length*rh+14}" font-size="9.5" text-anchor="middle">${k}</text>`; }
+  return `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" role="img" aria-label="Chart ${ch.k}, every stitch">${o}</svg>`;
+}
+function xpStartNote(c){ const o=$("xpOrder").value; if(!o.startsWith("alt")) return "";
+  const st=xpStart(c), kp=(st%2===1)===(o==="alt");
+  return ` · starts on pair ${st} (${st%2?"odd":"even"}), so its first pair is ${kp?"knit–purl":"purl–knit"}`+(xpMixed(c)?". This chart is also used where it starts on a pair of the other parity; there every pair's order is the other way round":""); }
+/* stitch chart as a drawing spec (units: one stitch wide), for the pattern PDF, Word and LaTeX files */
+function xpSpec(ch,rows){
+  const two=rows.some(r=>r.two), N=Math.max(...rows.map(r=>r.cells.length)), Wp=ch.D[0].length, rh=ROWR*(two?2:1), padR=two?2.6:1.6, padB=1.1, fs=0.55;
+  const col={LC:hexRGB(css("--mc")||"#ece2cc"),DC:hexRGB(css("--cc")||"#28344a")}, ink=[0.12,0.12,0.14], mu=[0.36,0.39,0.46], grid=[0.62,0.62,0.66];
+  const rects=[], lines=[], texts=[];
+  const cell=(x,y,h,kind,c)=>{ rects.push([x,y,1,h,col[c]]); if(kind==="p"){ const bw=0.56, bh=Math.max(0.09,h*0.14); rects.push([x+(1-bw)/2,y+(h-bh)/2,bw,bh,c==="LC"?ink:col.LC]); } };
+  rows.forEach((r,ri)=>{ const y=(rows.length-1-ri)*rh;
+    r.cells.forEach((t,i)=>{ const x=N-1-i, p=t.split(" ");
+      if(p.length===2) cell(x,y,rh,p[0],p[1]);
+      else { const k2=p[0], c2=p[1], k1=p.length===4?k2:p[3], c1=p[p.length-1]; cell(x,y,rh/2,k2,c2); cell(x,y+rh/2,rh/2,k1,c1); } });
+    texts.push([N+0.3,y+rh/2+fs*0.35,(r.two?"":"")+r.label,"l",fs,mu]);
+    if(r.two) lines.push([0,y+rh/2,N,y+rh/2,grid,0.025,[0.12,0.12]]); });
+  const H2=rows.length*rh;
+  for(let r=0;r<=rows.length;r++) lines.push([0,r*rh,N,r*rh,grid,0.03,[]]);
+  for(let i=0;i<=N;i++) lines.push(i%2===0?[i,0,i,H2,ink,0.06,[]]:[i,0,i,H2,grid,0.03,[]]);
+  for(let j=0;j<N/2;j++){ const c=Wp-1-j, k=ch.pairAt?ch.pairAt(c):Wp-c; if(j===0||j===N/2-1||k%5===0) texts.push([N-1-2*j,H2+fs*1.3,String(k),"c",fs,mu]); }
+  return {w:N+padR, h:H2+padB, rects, lines, texts};
+}
+function xpPatternSets(){ return []; }   // the written-out knit/purl stitch charts are no longer part of the pattern downloads
+function xpKeyText(){ const o=$("xpOrder");
+  return `Each chart square is a pair of two stitches, worked right to left: plain = knit, bar = purl, filled with the yarn color. Stitch order: ${o.options[o.selectedIndex].text}${o.value.startsWith("alt")?"; the order follows the pair's number in the round, so it carries on across charts":""}.`+(xpRangeText()?` Showing ${xpRangeText()} only.`:"")+($("xpCombine").checked?" Rows are combined in twos: in each cell the lower half is the first row and the upper half the second.":""); }
+function xpRangeText(){ const a=parseInt($("xpFrom").value)||1, b=$("xpTo").value; if(a<=1&&b==="") return ""; return b===""?`rows ${a} to the top`:(String(a)===b?`row ${a}`:`rows ${a}–${b}`); }
+function xpSet(){ return $("xpSwap").value==="1"?invCharts():CHARTS; }
+function drawExpanded(){
+  const sel=$("xpChart"), prev=sel.value; sel.innerHTML=`<option value="*">All charts</option>`+CHARTS.map(c=>`<option value="${c.k}">Chart ${c.k}</option>`).join("");
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:"*";
+  const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  let h="";
+  for(const c of xpSet()){ if(sel.value!=="*"&&sel.value!==c.k) continue;
+    h+=`<div style="margin:4px 0 12px"><b>Chart ${c.k} · ${esc(c.role||"")}</b> <span class="note">pairs ${esc(c.pairs||"")}${xpStartNote(c)}</span>`;
+    const rows=xpRows(c), v=$("xpView").value;
+    if(v!=="text") h+=`<div class="scroll" style="margin:6px 0 8px">${xpChartSVG(c,rows)}</div>`;
+    if(v!=="chart") for(const r of rows) h+=`<div style="display:flex;gap:10px"><span style="flex:0 0 ${$("xpCombine").checked?78:52}px;color:var(--muted)">${r.two?"Rows":"Row"} ${r.label}</span><span>${r.txt} <span style="color:var(--muted)">(${r.n} pairs, ${2*r.n} sts${r.two?" each row":""})</span></span></div>`;
+    h+=`</div>`; }
+  $("xpOut").innerHTML=h;
+}
+function xpText(){
+  const o=$("xpOrder"), lines=[`Horseman band, every knit and purl. Each pair: knit the square's color, purl the other. Order: ${o.options[o.selectedIndex].text}. Rows in working order, round 1 first; each row read right to left.${$("xpCombine").checked?" Rows combined in twos: \"k B over A\" means k A on the first row of the two, k B on the second.":""}`];
+  for(const c of xpSet()){ if($("xpChart").value!=="*"&&$("xpChart").value!==c.k) continue;
+    lines.push("",`Chart ${c.k}, ${c.role||""} (pairs ${c.pairs||""})${xpStartNote(c)}`);
+    for(const r of xpRows(c)) lines.push(`${((r.two?"Rows ":"Row ")+r.label).padEnd(11," ")} ${r.txt}  (${r.n} pairs, ${2*r.n} sts${r.two?" each row":""})`); }
+  return lines.join("\n");
+}
+{ try{ const sv=localStorage.getItem("hbStyle"); if(sv&&[...$("inStyle").options].some(x=>x.value===sv)){ $("inStyle").value=sv; if(sv!=="trad"&&CHARTS.length){ buildCharts(); drawInvCharts(); } } }catch(e){}
+  const styleNote=()=>{ $("styleNote").textContent=styleText()?styleText()+" The colors-swapped charts below follow the same rule.":""; };
+  $("inStyle").addEventListener("change",()=>{ try{ localStorage.setItem("hbStyle",$("inStyle").value); }catch(e){} styleNote(); buildCharts(); drawInvCharts(); });
+  styleNote(); }
+$("copyCharts").onclick=async()=>{
+  const lines=[(styleText()?styleText()+" Lowercase l / d = purl that color; capital L / D = knit it. ":"")+`Horseman band, outside face. L = light (LC), D = dark (DC). Round ${B.BR} at top, round 1 at bottom; repeat charts: pair ${W} at left, pair 1 at right; section charts list their own pair numbers.`, `Each round: ${B.seqText}`];
+  for(const c0 of CHARTS){ const c=styled(c0); lines.push("",`Chart ${c.k}, ${c.role} (pairs ${c.pairs})`); c.D.forEach((row,r)=>lines.push(String(B.BR-r).padStart(3," ")+"  "+row.map((v,k)=>{ const t=v?"L":"D"; return c.PM&&c.PM[r][k]?t.toLowerCase():t; }).join(""))); }
+  try{ await navigator.clipboard.writeText(lines.join("\n")); $("msg").textContent="Copied."; }catch(e){ $("msg").textContent="Copy was blocked here."; }
+};
+$("copyCode").onclick=async()=>{ try{ await navigator.clipboard.writeText($("code").value); $("msg2").textContent="Copied."; }catch(e){ $("msg2").textContent="Copy was blocked here; select the code and copy it."; } };
+$("loadCode").onclick=()=>{
+  try{ const d=JSON.parse($("code").value);
+    if(!(d.W>=4&&d.H>=4&&d.H%2===0&&Array.isArray(d.S)&&Array.isArray(d.D)&&d.D.length===d.W*d.H&&d.S.length===d.W*d.H/2)) throw 0;
+    const ts=new Set(d.S.map(s=>s[0])); for(const t of ts){ const r=Math.floor(t/d.W), c=t%d.W, pt=((r+d.H/2)%d.H)*d.W+(((d.W-1+(d.GA||0)-c)%d.W+d.W)%d.W); if(ts.has(pt)) throw 0; }
+    pushUndo(); load(d); syncSize(); drawEditor(); drawTile(); commit(); $("msg2").textContent="Loaded.";
+  }catch(e){ $("msg2").textContent="That code isn’t a valid design. Copy it again from this page."; }
+};
+
+
+
+
+
+/* ---------- tile analysis: one simple shape, and where four shapes meet ----------
+   On the W×H torus the light color is one simple shape when it is a single piece that does not
+   wrap around (its copies in the plane are separate tiles). Then light and dark tiles alternate,
+   and a corner of the grid where the four stitches belong to four different tiles is a point where
+   four shapes meet. With two colors there are always exactly two such points per repeat
+   (Euler: V − E + F = 0 with F = 2 tiles and every corner of a tile shared by 3 or 4 tiles,
+   and three-tile corners are impossible), and the glide swaps them. */
+function tileAnalysis(Cc){
+  const N=W*H, LR=new Int32Array(N), LC=new Int32Array(N);
+  const lift=col=>{ let seed=-1; for(let t=0;t<N;t++) if(Cc[t]===col){ seed=t; break; } if(seed<0) return false;
+    const seen=new Uint8Array(N), q=[seed]; seen[seed]=1; LR[seed]=(seed/W)|0; LC[seed]=seed%W; let n=1;
+    for(let i=0;i<q.length;i++){ const t=q[i], r=LR[t], c=LC[t];
+      for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ const r2=r+dr, c2=c+dc, t2=md(r2,H)*W+md(c2,W); if(Cc[t2]!==col) continue;
+        if(!seen[t2]){ seen[t2]=1; LR[t2]=r2; LC[t2]=c2; q.push(t2); n++; } else if(LR[t2]!==r2||LC[t2]!==c2) return false; } }
+    return n===N/2; };
+  if(N%2||!lift(1)||!lift(0)) return {simple:false, pts:[]};
+  const pts=[]; let per=0;
+  const at=(r,c)=>md(r,H)*W+md(c,W), off=(r,c)=>{ const t=at(r,c); return (r-LR[t])+","+(c-LC[t]); };
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    if(Cc[at(r,c)]!==Cc[at(r,c+1)]) per++; if(Cc[at(r,c)]!==Cc[at(r+1,c)]) per++;
+    const a=Cc[at(r-1,c-1)], b=Cc[at(r-1,c)], d=Cc[at(r,c-1)], e=Cc[at(r,c)];
+    if(a===e&&b===d&&a!==b&&off(r-1,c-1)!==off(r,c)&&off(r-1,c)!==off(r,c-1)) pts.push([r,c]); }
+  return {simple:true, pts, per, onAxis:pts.filter(([r,c])=>md(2*c-GA,W)===0)};
+}
+function liveColors(){ const a=new Uint8Array(W*H); for(let r=0;r<H;r++)for(let c=0;c<W;c++) a[r*W+c]=patColor(r,c); return a; }
+function drawMeetPoints(g,TA,x0,y0,sw,sh,rows,cols,vx=0){   // red dots where four shapes meet
+  if(!TA.simple) return; g.fillStyle="#d23c3c"; g.strokeStyle="#fff"; g.lineWidth=1.5; const rad=Math.max(3,Math.min(6,sw*0.28));
+  for(const [r,c] of TA.pts) for(let R=r;R<=rows;R+=H) for(let C=md(c-vx,W);C<=cols;C+=W){ g.beginPath(); g.arc(x0+C*sw,y0+R*sh,rad,0,7); g.fill(); g.stroke(); }
+}
+
+/* ---------- suggest a shape: random designs that are one simple shape with the meeting points on the domain's edge ---------- */
+function randomColors(){   // a random glide-consistent coloring: smoothed noise f, color = f(x) > f(glide x)
+  const N=W*H, f=new Float32Array(N); for(let t=0;t<N;t++) f[t]=Math.random();
+  const rad=Math.random()<0.25?0:1+Math.floor(Math.random()*Math.max(1,Math.min(W,H)/3));
+  let g=f; for(let pass=0;pass<rad;pass++){ const n=new Float32Array(N); for(let r=0;r<H;r++)for(let c=0;c<W;c++){ let s2=0; for(const [dr,dc] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) s2+=g[md(r+dr,H)*W+md(c+dc,W)]; n[r*W+c]=s2; } g=n; }
+  const Cc=new Uint8Array(N); for(let r=0;r<H;r++)for(let c=0;c<W;c++){ const t=r*W+c, u=md(r+h,H)*W+md(W-1+GA-c,W); Cc[t]=g[t]>g[u]||(g[t]===g[u]&&t<u)?1:0; }
+  return Cc;
+}
+function suggestShape(){
+  const mode=$("sgMode").value, t0=performance.now(), budget=mode==="simplest"?2500:1200, found=[];
+  while(performance.now()-t0<budget && found.length<600){
+    for(let k=0;k<200;k++){ const Cc=randomColors(), TA=tileAnalysis(Cc); if(TA.simple) found.push([TA.per,Cc,TA]); } }
+  if(!found.length){ $("sgMsg").textContent=`No simple shape found at P = ${H/2}, Q = ${W/2} this time. Try again, or a smaller size.`; return; }
+  found.sort((a,b)=>a[0]-b[0]);
+  const pool=mode==="any"?found:mode==="simplest"?found.filter(f=>f[0]===found[0][0]):found.slice(0,Math.max(1,Math.ceil(found.length*0.15)));   // simplest: every shape with the shortest contour found
+  const [per,Cc,TA]=pool[Math.floor(Math.random()*pool.length)];
+  // move a meeting point to the top-left corner of the domain (row 0, on the left glide line)
+  const OA=TA.pts, [r0,c0]=OA[Math.floor(Math.random()*OA.length)];
+  pushUndo();
+  if(fdShape==="strip"){ // strip: the meeting point goes to the lower-left corner; the axes stay where the glide puts them
+    const dr=md(r0-h,H); DOX=c0;
+    const sh=new Uint8Array(W*H); for(let r=0;r<H;r++)for(let c=0;c<W;c++) sh[r*W+c]=Cc[md(r+dr,H)*W+c];
+    const dw=DW(), dh=DH(), d=new Uint8Array(dw*dh); for(let r=0;r<dh;r++)for(let c=0;c<dw;c++) d[r*dw+c]=sh[r*W+md(c+DOX,W)];
+    stateFromDomain(d,false); axisUI(); }
+  else { const dc=GA?0:(c0===0?0:W/2);
+    const sh=new Uint8Array(W*H); for(let r=0;r<H;r++)for(let c=0;c<W;c++) sh[r*W+c]=Cc[md(r+r0,H)*W+md(c+dc,W)];
+    const dw=DW(), dh=DH(), d=new Uint8Array(dw*dh); for(let r=0;r<dh;r++)for(let c=0;c<dw;c++) d[r*dw+c]=sh[r*W+c];
+    stateFromDomain(d,false); }
+  drawEditor(); drawTile(); commit();
+  $("sgMsg").textContent=`Outline ${per} stitches long; picked from ${found.length} simple shapes found.`;
+}
+$("sgBtn").onclick=()=>{ $("sgMsg").textContent="Searching…"; setTimeout(suggestShape,20); };
+
+
+/* The 1054 shortest-contour designs at P = Q = 4 (contour 32 stitches per repeat), up to color swap and
+   turning upside down. Each is pinned with a meeting point at the strip's lower-left corner and the glide
+   axis at x = y/2 with y = 1…4 (x ≤ 2 covers the rest by mirroring). Entries are grouped by y; each is the
+   strip's 4 rows × 8 pairs, bit r*8+c = stitch (r,c), counted from the corner. */
+const MIN4=`fefefe7e fefefe3e fefefe1e fefefe0e fefefe06 fefefe02 fefe7e7e fefe7e3e fefe7e1e fefe7e0e fefe7e06 fefe7e02 fefe3e3e fefe3e1e fefe3e0e fefe3e06 fefe3e02 fefe1e1e fefe1e0e fefe1e06 fefe1e02 fefe0e0e fefe0e06 fefe0e02 fefe0606 fefe0602 fefe0202 fe7e7e7e fe7e7e3e fe7e7e1e fe7e7e0e fe7e7e06 fe7e7e02 fe7e3e3e fe7e3e1e fe7e3e0e fe7e3e06 fe7e3e02 fe7e1e1e fe7e1e0e fe7e1e06 fe7e1e02 fe7e0e0e fe7e0e06 fe7e0e02 fe7e0606 fe7e0602 fe7e0202 fe3e3e3e fe3e3e1e fe3e3e0e fe3e3e06 fe3e3e02 fe3e1e1e fe3e1e0e fe3e1e06 fe3e1e02 fe3e0e0e fe3e0e06 fe3e0e02 fe3e0606 fe3e0602 fe3e0202 fe1e1e1e fe1e1e0e fe1e1e06 fe1e1e02 fe1e0e0e fe1e0e06 fe1e0e02 fe1e0606 fe1e0602 fe1e0202 fe0e0e0e fe0e0e06 fe0e0e02 fe0e0606 fe0e0602 fe0e0202 fe060606 fe060602 fe060202 fe020202 fefefefc fefefe7c fefefe3c fefefe1c fefefe0c fefefe04 fefefcfc fefefc7c fefefc3c fefefc1c fefefc0c fefefc04 fefe7e7c fefe7e3c fefe7e1c fefe7e0c fefe7e04 fefe7c7c fefe7c3c fefe7c1c fefe7c0c fefe7c04 fefe3e3c fefe3e1c fefe3e0c fefe3e04 fefe3c3c fefe3c1c fefe3c0c fefe3c04 fefe1e1c fefe1e0c fefe1e04 fefe1c1c fefe1c0c fefe1c04 fefe0e0c fefe0e04 fefe0c0c fefe0c04 fefe0604 fefe0404 fefcfcfc fefcfc7c fefcfc3c fefcfc1c fefcfc0c fefcfc04 fefc7c7c fefc7c3c fefc7c1c fefc7c0c fefc7c04 fefc3c3c fefc3c1c fefc3c0c fefc3c04 fefc1c1c fefc1c0c fefc1c04 fefc0c0c fefc0c04 fefc0404 fe7e7e7c fe7e7e3c fe7e7e1c fe7e7e0c fe7e7e04 fe7e7c7c fe7e7c3c fe7e7c1c fe7e7c0c fe7e7c04 fe7e3e3c fe7e3e1c fe7e3e0c fe7e3e04 fe7e3c3c fe7e3c1c fe7e3c0c fe7e3c04 fe7e1e1c fe7e1e0c fe7e1e04 fe7e1c1c fe7e1c0c fe7e1c04 fe7e0e0c fe7e0e04 fe7e0c0c fe7e0c04 fe7e0604 fe7e0404 fe7c7c7c fe7c7c3c fe7c7c1c fe7c7c0c fe7c7c04 fe7c3c3c fe7c3c1c fe7c3c0c fe7c3c04 fe7c1c1c fe7c1c0c fe7c1c04 fe7c0c0c fe7c0c04 fe7c0404 fe3e3e3c fe3e3e1c fe3e3e0c fe3e3e04 fe3e3c3c fe3e3c1c fe3e3c0c fe3e3c04 fe3e1e1c fe3e1e0c fe3e1e04 fe3e1c1c fe3e1c0c fe3e1c04 fe3e0e0c fe3e0e04 fe3e0c0c fe3e0c04 fe3e0604 fe3e0404 fe3c3c3c fe3c3c1c fe3c3c0c fe3c3c04 fe3c1c1c fe3c1c0c fe3c1c04 fe3c0c0c fe3c0c04 fe3c0404 fe1e1e1c fe1e1e0c fe1e1e04 fe1e1c1c fe1e1c0c fe1e1c04 fe1e0e0c fe1e0e04 fe1e0c0c fe1e0c04 fe1e0604 fe1e0404 fe1c1c1c fe1c1c0c fe1c1c04 fe1c0c0c fe1c0c04 fe1c0404 fe0e0e0c fe0e0e04 fe0e0c0c fe0e0c04 fe0e0604 fe0e0404 fe0c0c0c fe0c0c04 fe0c0404 fe060604 fe060404 fe040404 fcfcfc7c fcfcfc3c fcfcfc1c fcfcfc0c fcfcfc04 fcfc7c7c fcfc7c3c fcfc7c1c fcfc7c0c fcfc7c04 fcfc3c3c fcfc3c1c fcfc3c0c fcfc3c04 fcfc1c1c fcfc1c0c fcfc1c04 fcfc0c0c fcfc0c04 fcfc0404 fc7c7c7c fc7c7c3c fc7c7c1c fc7c7c0c fc7c7c04 fc7c3c3c fc7c3c1c fc7c3c0c fc7c3c04 fc7c1c1c fc7c1c0c fc7c1c04 fc7c0c0c fc7c0c04 fc7c0404 fc3c3c3c fc3c3c1c fc3c3c0c fc3c3c04 fc3c1c1c fc3c1c0c fc3c1c04 fc3c0c0c fc3c0c04 fc3c0404 fc1c1c1c fc1c1c0c fc1c1c04 fc1c0c0c fc1c0c04 fc1c0404 fc0c0c0c fc0c0c04 fc0c0404 fc040404 fefefef8 fefefe78 fefefe38 fefefe18 fefefe08 fefefcf8 fefefc78 fefefc38 fefefc18 fefefc08 fefef8f8 fefef878 fefef838 fefef818 fefef808 fefe7e78 fefe7e38 fefe7e18 fefe7e08 fefe7c78 fefe7c38 fefe7c18 fefe7c08 fefe7878 fefe7838 fefe7818 fefe7808 fefe3e38 fefe3e18 fefe3e08 fefe3c38 fefe3c18 fefe3c08 fefe3838 fefe3818 fefe3808 fefe1e18 fefe1e08 fefe1c18 fefe1c08 fefe1818 fefe1808 fefe0e08 fefe0c08 fefe0808 fefcfcf8 fefcfc78 fefcfc38 fefcfc18 fefcfc08 fefcf8f8 fefcf878 fefcf838 fefcf818 fefcf808 fefc7c78 fefc7c38 fefc7c18 fefc7c08 fefc7878 fefc7838 fefc7818 fefc7808 fefc3c38 fefc3c18 fefc3c08 fefc3838 fefc3818 fefc3808 fefc1c18 fefc1c08 fefc1818 fefc1808 fefc0c08 fefc0808 fef8f8f8 fef8f878 fef8f838 fef8f818 fef8f808 fef87878 fef87838 fef87818 fef87808 fef83838 fef83818 fef83808 fef81818 fef81808 fef80808 fe7e7e78 fe7e7e38 fe7e7e18 fe7e7e08 fe7e7c78 fe7e7c38 fe7e7c18 fe7e7c08 fe7e7878 fe7e7838 fe7e7818 fe7e7808 fe7e3e38 fe7e3e18 fe7e3e08 fe7e3c38 fe7e3c18 fe7e3c08 fe7e3838 fe7e3818 fe7e3808 fe7e1e18 fe7e1e08 fe7e1c18 fe7e1c08 fe7e1818 fe7e1808 fe7e0e08 fe7e0c08 fe7e0808 fe7c7c78 fe7c7c38 fe7c7c18 fe7c7c08 fe7c7878 fe7c7838 fe7c7818 fe7c7808 fe7c3c38 fe7c3c18 fe7c3c08 fe7c3838 fe7c3818 fe7c3808 fe7c1c18 fe7c1c08 fe7c1818 fe7c1808 fe7c0c08 fe7c0808 fe787878 fe787838 fe787818 fe787808 fe783838 fe783818 fe783808 fe781818 fe781808 fe780808 fe3e3e38 fe3e3e18 fe3e3e08 fe3e3c38 fe3e3c18 fe3e3c08 fe3e3838 fe3e3818 fe3e3808 fe3e1e18 fe3e1e08 fe3e1c18 fe3e1c08 fe3e1818 fe3e1808 fe3e0e08 fe3e0c08 fe3e0808 fe3c3c38 fe3c3c18 fe3c3c08 fe3c3838 fe3c3818 fe3c3808 fe3c1c18 fe3c1c08 fe3c1818 fe3c1808 fe3c0c08 fe3c0808 fe383838 fe383818 fe383808 fe381818 fe381808 fe380808 fe1e1e18 fe1e1e08 fe1e1c18 fe1e1c08 fe1e1818 fe1e1808 fe1e0e08 fe1e0c08 fe1e0808 fe1c1c18 fe1c1c08 fe1c1818 fe1c1808 fe1c0c08 fe1c0808 fe181818 fe181808 fe180808 fe0e0e08 fe0e0c08 fe0e0808 fe0c0c08 fe0c0808 fe080808 fcfcfcf8 fcfcfc78 fcfcfc38 fcfcfc18 fcfcfc08 fcfcf8f8 fcfcf878 fcfcf838 fcfcf818 fcfcf808 fcfc7c78 fcfc7c38 fcfc7c18 fcfc7c08 fcfc7878 fcfc7838 fcfc7818 fcfc7808 fcfc3c38 fcfc3c18 fcfc3c08 fcfc3838 fcfc3818 fcfc3808 fcfc1c18 fcfc1c08 fcfc1818 fcfc1808 fcfc0c08 fcfc0808 fcf8f8f8 fcf8f878 fcf8f838 fcf8f818 fcf8f808 fcf87878 fcf87838 fcf87818 fcf87808 fcf83838 fcf83818 fcf83808 fcf81818 fcf81808 fcf80808 fc7c7c78 fc7c7c38 fc7c7c18 fc7c7c08 fc7c7878 fc7c7838 fc7c7818 fc7c7808 fc7c3c38 fc7c3c18 fc7c3c08 fc7c3838 fc7c3818 fc7c3808 fc7c1c18 fc7c1c08 fc7c1818 fc7c1808 fc7c0c08 fc7c0808 fc787878 fc787838 fc787818 fc787808 fc783838 fc783818 fc783808 fc781818 fc781808 fc780808 fc3c3c38 fc3c3c18 fc3c3c08 fc3c3838 fc3c3818 fc3c3808 fc3c1c18 fc3c1c08 fc3c1818 fc3c1808 fc3c0c08 fc3c0808 fc383838 fc383818 fc383808 fc381818 fc381808 fc380808 fc1c1c18 fc1c1c08 fc1c1818 fc1c1808 fc1c0c08 fc1c0808 fc181818 fc181808 fc180808 fc0c0c08 fc0c0808 fc080808 f8f8f878 f8f8f838 f8f8f818 f8f8f808 f8f87878 f8f87838 f8f87818 f8f87808 f8f83838 f8f83818 f8f83808 f8f81818 f8f81808 f8f80808 f8787878 f8787838 f8787818 f8787808 f8783838 f8783818 f8783808 f8781818 f8781808 f8780808 f8383838 f8383818 f8383808 f8381818 f8381808 f8380808 f8181818 f8181808 f8180808 f8080808 fefefef0 fefefe70 fefefe30 fefefe10 fefefcf0 fefefc70 fefefc30 fefefc10 fefef8f0 fefef870 fefef830 fefef810 fefef0f0 fefef070 fefef030 fefef010 fefe7e70 fefe7e30 fefe7e10 fefe7c70 fefe7c30 fefe7c10 fefe7870 fefe7830 fefe7810 fefe7070 fefe7030 fefe7010 fefe3e30 fefe3e10 fefe3c30 fefe3c10 fefe3830 fefe3810 fefe3030 fefe3010 fefe1e10 fefe1c10 fefe1810 fefe1010 fefcfcf0 fefcfc70 fefcfc30 fefcfc10 fefcf8f0 fefcf870 fefcf830 fefcf810 fefcf0f0 fefcf070 fefcf030 fefcf010 fefc7c70 fefc7c30 fefc7c10 fefc7870 fefc7830 fefc7810 fefc7070 fefc7030 fefc7010 fefc3c30 fefc3c10 fefc3830 fefc3810 fefc3030 fefc3010 fefc1c10 fefc1810 fefc1010 fef8f8f0 fef8f870 fef8f830 fef8f810 fef8f0f0 fef8f070 fef8f030 fef8f010 fef87870 fef87830 fef87810 fef87070 fef87030 fef87010 fef83830 fef83810 fef83030 fef83010 fef81810 fef81010 fef0f0f0 fef0f070 fef0f030 fef0f010 fef07070 fef07030 fef07010 fef03030 fef03010 fef01010 fe7e7e70 fe7e7e30 fe7e7e10 fe7e7c70 fe7e7c30 fe7e7c10 fe7e7870 fe7e7830 fe7e7810 fe7e7070 fe7e7030 fe7e7010 fe7e3e30 fe7e3e10 fe7e3c30 fe7e3c10 fe7e3830 fe7e3810 fe7e3030 fe7e3010 fe7e1e10 fe7e1c10 fe7e1810 fe7e1010 fe7c7c70 fe7c7c30 fe7c7c10 fe7c7870 fe7c7830 fe7c7810 fe7c7070 fe7c7030 fe7c7010 fe7c3c30 fe7c3c10 fe7c3830 fe7c3810 fe7c3030 fe7c3010 fe7c1c10 fe7c1810 fe7c1010 fe787870 fe787830 fe787810 fe787070 fe787030 fe787010 fe783830 fe783810 fe783030 fe783010 fe781810 fe781010 fe707070 fe707030 fe707010 fe703030 fe703010 fe701010 fe3e3e30 fe3e3e10 fe3e3c30 fe3e3c10 fe3e3830 fe3e3810 fe3e3030 fe3e3010 fe3e1e10 fe3e1c10 fe3e1810 fe3e1010 fe3c3c30 fe3c3c10 fe3c3830 fe3c3810 fe3c3030 fe3c3010 fe3c1c10 fe3c1810 fe3c1010 fe383830 fe383810 fe383030 fe383010 fe381810 fe381010 fe303030 fe303010 fe301010 fe1e1e10 fe1e1c10 fe1e1810 fe1e1010 fe1c1c10 fe1c1810 fe1c1010 fe181810 fe181010 fe101010 fcfcfcf0 fcfcfc70 fcfcfc30 fcfcfc10 fcfcf8f0 fcfcf870 fcfcf830 fcfcf810 fcfcf0f0 fcfcf070 fcfcf030 fcfcf010 fcfc7c70 fcfc7c30 fcfc7c10 fcfc7870 fcfc7830 fcfc7810 fcfc7070 fcfc7030 fcfc7010 fcfc3c30 fcfc3c10 fcfc3830 fcfc3810 fcfc3030 fcfc3010 fcfc1c10 fcfc1810 fcfc1010 fcf8f8f0 fcf8f870 fcf8f830 fcf8f810 fcf8f0f0 fcf8f070 fcf8f030 fcf8f010 fcf87870 fcf87830 fcf87810 fcf87070 fcf87030 fcf87010 fcf83830 fcf83810 fcf83030 fcf83010 fcf81810 fcf81010 fcf0f0f0 fcf0f070 fcf0f030 fcf0f010 fcf07070 fcf07030 fcf07010 fcf03030 fcf03010 fcf01010 fc7c7c70 fc7c7c30 fc7c7c10 fc7c7870 fc7c7830 fc7c7810 fc7c7070 fc7c7030 fc7c7010 fc7c3c30 fc7c3c10 fc7c3830 fc7c3810 fc7c3030 fc7c3010 fc7c1c10 fc7c1810 fc7c1010 fc787870 fc787830 fc787810 fc787070 fc787030 fc787010 fc783830 fc783810 fc783030 fc783010 fc781810 fc781010 fc707070 fc707030 fc707010 fc703030 fc703010 fc701010 fc3c3c30 fc3c3c10 fc3c3830 fc3c3810 fc3c3030 fc3c3010 fc3c1c10 fc3c1810 fc3c1010 fc383830 fc383810 fc383030 fc383010 fc381810 fc381010 fc303030 fc303010 fc301010 fc1c1c10 fc1c1810 fc1c1010 fc181810 fc181010 fc101010 f8f8f8f0 f8f8f870 f8f8f830 f8f8f810 f8f8f0f0 f8f8f070 f8f8f030 f8f8f010 f8f87870 f8f87830 f8f87810 f8f87070 f8f87030 f8f87010 f8f83830 f8f83810 f8f83030 f8f83010 f8f81810 f8f81010 f8f0f0f0 f8f0f070 f8f0f030 f8f0f010 f8f07070 f8f07030 f8f07010 f8f03030 f8f03010 f8f01010 f8787870 f8787830 f8787810 f8787070 f8787030 f8787010 f8783830 f8783810 f8783030 f8783010 f8781810 f8781010 f8707070 f8707030 f8707010 f8703030 f8703010 f8701010 f8383830 f8383810 f8383030 f8383010 f8381810 f8381010 f8303030 f8303010 f8301010 f8181810 f8181010 f8101010 f0f0f070 f0f0f030 f0f0f010 f0f07070 f0f07030 f0f07010 f0f03030 f0f03010 f0f01010 f0707070 f0707030 f0707010 f0703030 f0703010 f0701010 f0303030 f0303010 f0301010 f0101010`.split(" ");
+const MIN4Y=[0,1,84,307,656,1055];   // entries MIN4Y[y] … MIN4Y[y+1]−1 have the axis at y/2
+const min4y=n=>n>=MIN4Y[4]?4:n>=MIN4Y[3]?3:n>=MIN4Y[2]?2:1;
+function min4Pinned(n){ const y=min4y(n), v=parseInt(MIN4[n-1],16), A=new Uint8Array(64);   // the whole 8×8 repeat in the pinned frame
+  for(let r=0;r<4;r++)for(let c=0;c<8;c++){ const b=(v>>>(r*8+c))&1; A[r*8+c]=b; A[(r+4)*8+md(y-1-c,8)]=1-b; } return {y,A}; }
+function loadSimplest(n){ n=Math.max(1,Math.min(MIN4.length,n|0)); $("s4N").value=n; const {y,A}=min4Pinned(n);
+  pushUndo(); if(W!==8||H!==8){ load(blank(8,8)); syncSize(); }
+  // axis at y/2 from the corner: whole numbers lie between stitches (GA 0), halves run through stitches (GA 1)
+  GA=y%2; DOX=GA?md((1-y)/2,4):md((8-y)/2,4);
+  const d=new Uint8Array(8*4); for(let r=0;r<4;r++)for(let c=0;c<8;c++) d[r*8+c]=A[r*8+c];
+  stateFromDomain(d,false); axisUI(); drawEditor(); drawTile(); commit();
+  $("sgMsg").textContent=`Design #${n} of ${MIN4.length}: glide axis ${y/2} stitch${y===2?"":"es"} from the corner (${y%2?"through the middle of a stitch":"between stitches"}).`; }
+$("s4Load").onclick=()=>loadSimplest(+$("s4N").value);
+$("s4Prev").onclick=()=>loadSimplest((+$("s4N").value||1)-1);
+$("s4Next").onclick=()=>loadSimplest((+$("s4N").value||0)+1);
+$("s4N").onchange=()=>loadSimplest(+$("s4N").value);
+
+/* Which of the 1054 is this? Pin each meeting point to the corner (and try the mirror image), read off the
+   axis position, and compare up to color swap and turning upside down. */
+let MIN4KEYS=null;
+const k64=A=>{ let s=""; for(let t=0;t<64;t++) s+=A[t]; return s; };
+function min4Canon(A){ const vs=[A,A.map(v=>1-v)]; const F=new Uint8Array(64); for(let r=0;r<8;r++)for(let c=0;c<8;c++) F[(7-r)*8+c]=A[r*8+c];
+  vs.push(F, F.map(v=>1-v)); return vs.map(k64).sort()[0]; }
+function simplestIndex(Cc){ if(W!==8||H!==8) return [];
+  if(!MIN4KEYS){ MIN4KEYS=new Map(); for(let n=1;n<=MIN4.length;n++){ const {y,A}=min4Pinned(n); MIN4KEYS.set(y+":"+min4Canon(A),n); } }
+  const TA=tileAnalysis(Cc); if(!TA.simple) return [];
+  const Gint=W-1+GA, found=new Set();
+  for(const [r0,c0] of TA.pts) for(const mir of [0,1]){
+    const A=new Uint8Array(64); for(let r=0;r<8;r++)for(let c=0;c<8;c++){ const cc=mir?-1-c:c; A[r*8+c]=Cc[md(r+r0-4,8)*8+md(cc+c0,8)]; }
+    const G=mir?md(-2-(Gint-2*c0),8):md(Gint-2*c0,8), y=md(G+1,8); if(y<1||y>4) continue;
+    const n=MIN4KEYS.get(y+":"+min4Canon(A)); if(n) found.add(n); }
+  return [...found].sort((a,b)=>a-b); }
+/* ---------- settings: read, apply, remember ---------- */
+const SET_IDS=["inBand","inLoop","inPanel","inGx","inGy","inShift","inPanelRule","inExt","inLayout","inTwist","inFold"];
+function getSettings(){ const o={}; for(const id of SET_IDS) o[id]=$(id).value; o.fdShape=fdShape; return o; }
+function applyAllSettings(o){ if(!o) return; for(const id of SET_IDS) if(o[id]!==undefined){ const el=$(id); el.value=o[id]; if(el.value!==String(o[id])&&el.tagName==="SELECT") el.selectedIndex=0; }
+  fdShape="strip"; $("fdShape").value="strip"; if($("fdAX")) axisUI(); }
+function saveSettings(){ try{ localStorage.setItem("horseman-settings",JSON.stringify(getSettings())); }catch(e){} }
+
+/* ---------- practice swatch ---------- */
+const SWATCH={inLoop:"1",inPanel:"1",inBand:"1",inExt:"0"};
+function swatchPrev(){ try{ return JSON.parse(localStorage.getItem("horseman-swatch-prev")||"null"); }catch(e){ return null; } }
+function swatchUI(){ const on=!!swatchPrev(); $("swatchBar").style.display=on?"block":"none"; $("swatchBtn").disabled=on; }
+$("swatchBtn").onclick=()=>{ try{ localStorage.setItem("horseman-swatch-prev",JSON.stringify(getSettings())); }catch(e){}
+  applyAllSettings(SWATCH); commit(); drawEditor(); swatchUI(); $("swatchBar").scrollIntoView({block:"nearest"}); };
+$("swatchBack").onclick=()=>{ const prev=swatchPrev(); try{ localStorage.removeItem("horseman-swatch-prev"); }catch(e){}
+  if(prev){ const keep={}; for(const k of Object.keys(SWATCH)) keep[k]=prev[k]; applyAllSettings(keep); }
+  commit(); drawEditor(); swatchUI(); };
+
+/* ---------- knitting mode ---------- */
+let KM={key:"",done:[],round:1,upto:0};
+function kmKey(){ const st=getSettings(); delete st.inGx; delete st.inGy; delete st.inLayout; delete st.fdShape; delete st.inFold;
+  const str=JSON.stringify(snapshot())+JSON.stringify(st); let h1=2166136261>>>0; for(let i=0;i<str.length;i++){ h1^=str.charCodeAt(i); h1=Math.imul(h1,16777619)>>>0; } return "horseman-progress-"+h1.toString(36); }
+function kmLoad(){ const key=kmKey(); if(key===KM.key) return; KM={key,done:[],round:1,upto:0};
+  try{ const o=JSON.parse(localStorage.getItem(key)||"null"); if(o){ KM.done=o.done||[]; KM.round=o.round||1; KM.upto=o.upto||0; } }catch(e){} }
+function kmSave(){ try{ localStorage.setItem(KM.key,JSON.stringify({done:KM.done,round:KM.round,upto:KM.upto})); }catch(e){} }
+function kmRuns(n){ const {P,BR,FD}=B; const last=n===BR?graftPairs().Dlo-1:P; const runs=[]; let k=1;
+  while(k<=last){ const v=FD[(BR-n)*P+(P-k)]; let m=k; while(m+1<=last&&FD[(BR-n)*P+(P-m-1)]===v) m++; runs.push([k,m,v]); k=m+1; } return runs; }
+function kmRender(){
+  if(!B) return; kmLoad(); const {P,BR,FD}=B; KM.round=Math.min(Math.max(1,KM.round),BR);
+  $("kmMax").textContent=BR; $("kmRound").max=BR; $("kmRound").value=KM.round; const n=KM.round;
+  const nd=KM.done.filter(r=>r<=BR).length; $("kmProg").textContent=`${nd} of ${BR} rounds done${KM.done.includes(n)?" · this round is done":""}`;
+  // strip: two rounds either side, pair P at left, pair 1 at right, as on the charts
+  const cv=$("kmStrip"), s=Math.max(4,Math.min(16,Math.floor(1100/P))), rh=16, padT=4, padB=18, padL=42, rows=[n+2,n+1,n,n-1,n-2];
+  cv.width=padL+P*s+8; cv.height=padT+rows.length*rh+padB; cv.style.maxWidth="none"; const g=cv.getContext("2d"); g.clearRect(0,0,cv.width,cv.height);
+  const mc=css("--mc"), cc=css("--cc"); g.font="11px system-ui,sans-serif"; g.textBaseline="middle";
+  rows.forEach((r,i)=>{ const y=padT+i*rh; if(r<1||r>BR) return; g.globalAlpha=r===n?1:0.35;
+    const last=r===BR?graftPairs().Dlo-1:P;
+    for(let xd=0;xd<P;xd++){ const k=P-xd; if(k>last) continue; g.fillStyle=FD[(BR-r)*P+xd]?mc:cc; g.fillRect(padL+xd*s,y+1,s,rh-2); }
+    g.globalAlpha=1; g.fillStyle=css("--muted"); g.textAlign="right"; g.fillText(String(r),padL-6,y+rh/2); });
+  g.strokeStyle=css("--accent"); g.lineWidth=2; g.strokeRect(padL-1.5,padT+2*rh-0.5,P*s+3,rh+1);
+  g.fillStyle=css("--muted"); g.textAlign="center"; for(let k=1;k<=P;k++) if(k===1||k%(W*(W<6?2:1))===0) g.fillText(String(k),padL+(P-k)*s+s/2,padT+rows.length*rh+10);
+  // written runs
+  const runs=kmRuns(n), upto=KM.done.includes(n)?runs.length:Math.min(KM.upto,runs.length);
+  const chip=(r,i)=>{ const [a,b,v]=r, cnt=b-a+1, d=i<upto;
+    return `<button class="btn kmChip" data-i="${i}" style="padding:3px 9px;margin:0 4px 6px 0;${d?"opacity:.4;text-decoration:line-through;":""}" title="Pairs ${a}–${b}. Click to mark done up to here."><i class="sw" style="display:inline-block;width:10px;height:10px;border:1px solid var(--rule);vertical-align:-1px;background:var(--${v?"mc":"cc"})"></i> ${cnt} ${v?"LC":"DC"} <span style="color:var(--muted);font-size:12px">${a===b?a:a+"–"+b}</span></button>`; };
+  const head=n===BR?`<p class="note" style="margin-bottom:6px">Last round: work pairs 1–${graftPairs().Dlo-1} only, then go on to the instructions from step 5.</p>`:"";
+  $("kmText").innerHTML=head+runs.map(chip).join("");
+  for(const b of document.querySelectorAll(".kmChip")) b.onclick=()=>{ const i=+b.dataset.i; KM.upto=(upto===i+1)?i:i+1; KM.done=KM.done.filter(r=>r!==n); kmSave(); kmRender(); };
+}
+function kmGo(n){ KM.round=n; KM.upto=0; kmSave(); kmRender(); }
+$("kmPrev").onclick=()=>kmGo(Math.max(1,KM.round-1));
+$("kmNext").onclick=()=>kmGo(Math.min(B.BR,KM.round+1));
+$("kmRound").onchange=()=>kmGo(Math.min(B.BR,Math.max(1,parseInt($("kmRound").value)||1)));
+$("kmDone").onclick=()=>{ if(!KM.done.includes(KM.round)) KM.done.push(KM.round); kmGo(Math.min(B.BR,KM.round+1)); };
+$("kmReset").onclick=()=>{ if($("kmReset").dataset.arm){ KM.done=[]; KM.round=1; KM.upto=0; kmSave(); delete $("kmReset").dataset.arm; $("kmReset").textContent="Clear progress"; kmRender(); }
+  else { $("kmReset").dataset.arm=1; $("kmReset").textContent="Click again to clear"; setTimeout(()=>{ delete $("kmReset").dataset.arm; $("kmReset").textContent="Clear progress"; },3000); } };
+
+/* ---------- design library ---------- */
+function libGet(){ try{ const a=JSON.parse(localStorage.getItem("horseman-library")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function libPut(a){ try{ localStorage.setItem("horseman-library",JSON.stringify(a)); return true; }catch(e){ return false; } }
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function libRender(){ const a=libGet();
+  if(!a.length){ $("libList").innerHTML=`<p class="note">No saved designs yet.</p>`; return; }
+  $("libList").innerHTML=a.map((d,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)">
+    <span style="display:inline-flex;gap:2px"><i class="sw" style="display:inline-block;width:12px;height:12px;background:${escH(d.colours?.mc||"#ece2cc")};border:1px solid var(--rule)"></i><i class="sw" style="display:inline-block;width:12px;height:12px;background:${escH(d.colours?.cc||"#28344a")};border:1px solid var(--rule)"></i></span>
+    <b style="flex:1">${escH(d.name)}</b><span class="note">${d.t?new Date(d.t).toLocaleDateString():""}</span>
+    <button class="btn libLoad" data-i="${i}">Load</button><button class="btn libDel" data-i="${i}">Delete</button></div>`).join("");
+  for(const b of document.querySelectorAll(".libLoad")) b.onclick=()=>libLoad(+b.dataset.i);
+  for(const b of document.querySelectorAll(".libDel")) b.onclick=()=>{ if(!b.dataset.arm){ b.dataset.arm=1; b.textContent="Sure?"; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent="Delete"; } },3000); return; }
+    const a=libGet(); const nm=a[+b.dataset.i]?.name; a.splice(+b.dataset.i,1); libPut(a); libRender(); $("libMsg").textContent=`Deleted “${nm}”.`; };
+}
+function libLoad(i){ const d=libGet()[i]; if(!d) return;
+  try{ const x=JSON.parse(d.code); pushUndo(); load(x); syncSize();
+    if(d.settings) applyAllSettings(d.settings); if(d.colours) applyColors(d.colours.mc,d.colours.cc,true);
+    try{ localStorage.removeItem("horseman-swatch-prev"); }catch(e){} swatchUI();
+    drawEditor(); drawTile(); commit(); $("libName").value=d.name; $("libMsg").textContent=`Loaded “${d.name}”.`;
+  }catch(e){ $("libMsg").textContent="That saved design couldn’t be read."; } }
+$("libSave").onclick=()=>{ const name=$("libName").value.trim(); if(!name){ $("libMsg").textContent="Give it a name first."; $("libName").focus(); return; }
+  const a=libGet(), item={name,code:JSON.stringify(snapshot()),settings:swatchPrev()?{...getSettings(),...Object.fromEntries(Object.keys(SWATCH).map(k=>[k,swatchPrev()[k]]))}:getSettings(),colours:{mc:$("colMC").value,cc:$("colCC").value},t:Date.now()};
+  const j=a.findIndex(d=>d.name===name); if(j>=0) a[j]=item; else a.push(item);
+  $("libMsg").textContent=libPut(a)?(j>=0?`Updated “${name}”.`:`Saved “${name}”.`):"This browser won’t store it; copy the code instead."; libRender(); };
+
+/* ---------- yarn colors ---------- */
+const COL_DEFAULT={mc:"#ece2cc",cc:"#28344a"};
+function applyColors(mc,cc,save){
+  document.documentElement.style.setProperty("--mc",mc); document.documentElement.style.setProperty("--cc",cc);
+  $("colMC").value=mc; $("colCC").value=cc;
+  if(save){ try{ localStorage.setItem("horseman-colours",JSON.stringify({mc,cc})); }catch(e){} }
+}
+function recolor(){ applyColors($("colMC").value,$("colCC").value,true); drawEditor(); drawTile(); commit(); }
+$("colMC").addEventListener("input",recolor); $("colCC").addEventListener("input",recolor);
+$("colReset").onclick=()=>{ applyColors(COL_DEFAULT.mc,COL_DEFAULT.cc,true); drawEditor(); drawTile(); commit(); };
+try{ const k=JSON.parse(localStorage.getItem("horseman-colours")||"null"); if(k&&/^#[0-9a-f]{6}$/i.test(k.mc)&&/^#[0-9a-f]{6}$/i.test(k.cc)) applyColors(k.mc,k.cc,false); }catch(e){}
+
+let saved=null; try{ saved=localStorage.getItem("horseman-design"); }catch(e){}
+const START=(()=>{ load(blank(20,28)); stateFromDomain(new Uint8Array(10*28).fill(1),false); return snapshot(); })();
+try{ load(saved?JSON.parse(saved):START); if(S.size!==W*H/2) throw 0; }catch(e){ load(START); }
+try{ applyAllSettings(JSON.parse(localStorage.getItem("horseman-settings")||"null")); }catch(e){}
+syncSize(); axisUI(); setEditBy("outline"); drawTile(); commit(); swatchUI(); libRender(); undoUI();
+</script>
+</body>
+</html>
