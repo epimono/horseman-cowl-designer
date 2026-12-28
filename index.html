@@ -771,6 +771,11 @@ function drawAsm(){
   const mc=css("--mc"), cc=css("--cc");
   for(let q=0;q<2*BR;q++)for(let i=0;i<cols;i++){ const X=i-ext;
     g.globalAlpha=(X>=-e&&X<Lp+e)?1:0.35; g.fillStyle=asm(q,X)?mc:cc; g.fillRect(i*sw,q*sh,sw+0.4,sh+0.4); }
+  if(sw>=5){   // stitch grid, the same mid gray as the charts; fainter over the faded loops
+    const x0=(ext-e)*sw, x1=(ext+Lp+e)*sw, H2=2*BR*sh; g.strokeStyle="#8c8c99"; g.lineWidth=0.7;
+    const seg=(xa,ya,xb,yb)=>{ g.beginPath(); g.moveTo(xa,ya); g.lineTo(xb,yb); g.stroke(); };
+    for(let i=0;i<=cols;i++){ const x=i*sw; g.globalAlpha=(x>=x0-0.1&&x<=x1+0.1)?0.9:0.35; seg(x,0,x,H2); }
+    for(let q=0;q<=2*BR;q++){ const y=q*sh; g.globalAlpha=0.35; seg(0,y,x0,y); seg(x1,y,cols*sw,y); g.globalAlpha=0.9; seg(x0,y,x1,y); } }
   g.globalAlpha=1; g.setLineDash([6,4]); g.strokeStyle=css("--accent"); g.lineWidth=2;
   g.beginPath(); g.moveTo((ext-e)*sw,BR*sh); g.lineTo((ext+Lp+e)*sw,BR*sh); g.stroke(); g.setLineDash([]);
   ASMG={ext,sw,sh,cols,BR,e,Lp};
@@ -1487,18 +1492,18 @@ function drawChart(id,D,pairAt,x0=0,G=null,PM=null,PG=null){
   const R=D.length, s=isRep?Math.max(10,Math.min(28,Math.floor(330/W))):Math.max(8,Math.min(34,Math.floor(1050/W))), sv=s*ROWR, fs=Math.max(11,Math.min(14,s*0.55)), padL=6, padR=12+fs*1.6, gH=G?sv+6:0, padT=6+gH, padB=10+fs*1.3;
   const w=padL+W*s+padR, hh=padT+R*sv+padB, svg=$(id);
   svg.setAttribute("viewBox",`0 0 ${w} ${hh}`); svg.setAttribute("width",w); svg.setAttribute("height",hh);
-  const mc=css("--mc"), cc=css("--cc"), rule=css("--rule"), ink=css("--ink"), acc=css("--accent");
+  const mc=css("--mc"), cc=css("--cc"), rule=css("--rule"), ink=css("--ink"), acc=css("--accent"), GRID="#8c8c99";   // fine grid: a mid gray that shows on both yarn colors
   let o="";
   for(let r=0;r<R;r++)for(let c=0;c<W;c++)o+=`<rect x="${padL+c*s}" y="${padT+r*sv}" width="${s}" height="${sv}" fill="${D[r][c]?mc:cc}"/>`;
   const bar=(x,y,on)=>{ const bw=s*0.56, bh=Math.max(1.3,sv*0.14); return `<rect x="${x+(s-bw)/2}" y="${y+(sv-bh)/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="${on?ink:mc}"/>`; };
   if(PM) for(let r=0;r<R;r++)for(let c=0;c<W;c++) if(PM[r][c]) o+=bar(padL+c*s,padT+r*sv,D[r][c]);
-  const chv={D,pairAt}; for(let c=0;c<=W;c++){const hv=heavyV(chv,c);o+=`<line x1="${padL+c*s}" y1="${padT}" x2="${padL+c*s}" y2="${padT+R*sv}" stroke="${hv?ink:rule}" stroke-width="${hv?1:0.5}" opacity="${hv?0.45:0.8}"/>`;}
-  for(let r=0;r<=R;r++){const n=R-r,hv=heavyH(R,r);o+=`<line x1="${padL}" y1="${padT+r*sv}" x2="${padL+W*s}" y2="${padT+r*sv}" stroke="${hv?ink:rule}" stroke-width="${hv?1:0.5}" opacity="${hv?0.45:0.8}"/>`;}
+  const chv={D,pairAt}; for(let c=0;c<=W;c++){const hv=heavyV(chv,c);o+=`<line x1="${padL+c*s}" y1="${padT}" x2="${padL+c*s}" y2="${padT+R*sv}" stroke="${hv?ink:GRID}" stroke-width="${hv?1.5:0.7}" opacity="${hv?0.85:0.9}"/>`;}
+  for(let r=0;r<=R;r++){const n=R-r,hv=heavyH(R,r);o+=`<line x1="${padL}" y1="${padT+r*sv}" x2="${padL+W*s}" y2="${padT+r*sv}" stroke="${hv?ink:GRID}" stroke-width="${hv?1.5:0.7}" opacity="${hv?0.85:0.9}"/>`;}
   const RW=repW(); for(let t=0;CHART_AXES&&t<=2*W;t++) if(md(2*x0+t-GA,RW)===0){ const x=t/2; o+=`<line x1="${padL+x*s}" y1="${padT-3}" x2="${padL+x*s}" y2="${padT+R*sv+3}" stroke="${acc}" stroke-width="1.6" stroke-dasharray="5 3"/>`; }
   for(let r=0;r<R;r++){const n=R-r; if(n===R&&G) continue; if(n===1||n%(H/2)===0||n===R)o+=`<text x="${padL+W*s+5}" y="${padT+r*sv+sv/2+fs*0.35}" font-size="${fs}">${n}</text>`;}
   if(isRep){ for(let c=0;c<W;c++){const n=W-c; if(n===1||n===W)o+=`<text x="${padL+c*s+s/2}" y="${padT+R*sv+fs+3}" font-size="${fs}" text-anchor="middle">${n}</text>`;} }
   else { for(let c=0;c<W;c++){ const k=pairAt(c); if(c===0||c===W-1||(k%repW()===0&&c>1&&c<W-2)) o+=`<text x="${padL+c*s+s/2}" y="${padT+R*sv+fs+3}" font-size="${fs}" text-anchor="middle">${k}</text>`; } }
-  if(G){ const y=6; for(let c=0;c<W;c++) if(G[c]!==null){ o+=`<rect x="${padL+c*s}" y="${y}" width="${s}" height="${sv}" fill="${G[c]?mc:cc}" stroke="${rule}" stroke-width="0.5"/>`; if(PG&&PG[c]) o+=bar(padL+c*s,y,G[c]); }
+  if(G){ const y=6; for(let c=0;c<W;c++) if(G[c]!==null){ o+=`<rect x="${padL+c*s}" y="${y}" width="${s}" height="${sv}" fill="${G[c]?mc:cc}" stroke="${GRID}" stroke-width="0.7" stroke-opacity="0.9"/>`; if(PG&&PG[c]) o+=bar(padL+c*s,y,G[c]); }
     const cs=G.map((v,c)=>v===null?null:c).filter(c=>c!==null); o+=`<rect x="${padL+cs[0]*s-1}" y="${y-1}" width="${(cs[cs.length-1]-cs[0]+1)*s+2}" height="${sv+2}" fill="none" stroke="${acc}" stroke-width="1.4"/>`;
     o+=`<text x="${padL+W*s+5}" y="${y+sv/2+fs*0.35}" font-size="${fs}" font-weight="600" fill="${acc}">1</text><text x="${padL+W*s+5}" y="${padT+sv/2+fs*0.35}" font-size="${fs}" font-weight="600" fill="${acc}">G</text>`; }
   svg.innerHTML=o;
